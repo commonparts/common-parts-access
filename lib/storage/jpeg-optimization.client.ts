@@ -1,0 +1,74 @@
+import { JPEG_MAX_EDGE, JPEG_QUALITY, shouldOptimizeJpeg } from './image-processing'
+
+const JPEG_HEADER_SCAN_BYTES = 256 * 1024
+const JPEG_CLIENT_MAX_INPUT_PIXELS = 16_000_000
+const JPEG_MARKER_PREFIX = 0xff
+const JPEG_START_OF_IMAGE = 0xffd8
+const JPEG_START_OF_SCAN = 0xda
+const JPEG_END_OF_IMAGE = 0xd9
+const JPEG_FRAME_MARKERS = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf])
+
+function readJpegPixelCount(header: DataView): number | null {
+  if (header.byteLength < 2 || header.getUint16(0) !== JPEG_START_OF_IMAGE) return null
+
+  let offset = 2
+  while (offset + 3 < header.byteLength) {
+    if (header.getUint8(offset++) !== JPEG_MARKER_PREFIX) return null
+    while (offset < header.byteLength && header.getUint8(offset) === JPEG_MARKER_PREFIX) offset++
+    if (offset + 2 >= header.byteLength) return null
+
+    const marker = header.getUint8(offset++)
+    if (marker === JPEG_START_OF_SCAN || marker === JPEG_END_OF_IMAGE) return null
+    const length = header.getUint16(offset)
+    if (length < 2 || offset + length > header.byteLength) return null
+    if (JPEG_FRAME_MARKERS.has(marker)) {
+      // The frame segment starts with length and precision, then height and width.
+      if (length < 8) return null
+      const height = header.getUint16(offset + 3)
+      const width = header.getUint16(offset + 5)
+      return width * height || null
+    }
+    offset += length
+  }
+
+  return null
+}
+
+/**
+ * Returns a smaller JPEG under the original filename when it can be encoded.
+ * Falls back to the original if dimensions are unknown or exceed the browser
+ * budget, decoding or encoding fails, or the result is no smaller.
+ */
+export async function optimizeUploadedJpeg(file: File, extension: string): Promise<File> {
+  if (!shouldOptimizeJpeg(extension, file.size)) return file
+
+  try {
+    const header = new DataView(await file.slice(0, JPEG_HEADER_SCAN_BYTES).arrayBuffer())
+    const pixels = readJpegPixelCount(header)
+    if (pixels === null || pixels > JPEG_CLIENT_MAX_INPUT_PIXELS) return file
+
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    const canvas = document.createElement('canvas')
+    try {
+      const scale = Math.min(1, JPEG_MAX_EDGE / Math.max(bitmap.width, bitmap.height))
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+      const context = canvas.getContext('2d')
+      if (!context) return file
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY / 100)
+      })
+      if (!blob || blob.type !== 'image/jpeg' || blob.size >= file.size) return file
+
+      return new File([blob], file.name, { type: blob.type, lastModified: file.lastModified })
+    } finally {
+      bitmap.close()
+      canvas.width = 0
+      canvas.height = 0
+    }
+  } catch {
+    return file
+  }
+}

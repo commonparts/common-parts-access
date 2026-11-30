@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getCurationDraft } from '@/lib/supabase/queries/curation'
 import { downloadSourceImage, numberedImageFilename, resolveSourceGallery } from '@/lib/curation/source-images'
 import { inferImageContentType } from '@/lib/storage/image-processing'
+import { optimizeImportedJpeg } from '@/lib/storage/jpeg-optimization.server'
 import { PART_UPLOAD_LIMITS } from '@/lib/storage/file-validation'
 import { mergeImageUrls } from '@/lib/utils/images'
 import { resolveStorageUrls } from '@/lib/storage/url'
@@ -85,9 +86,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         console.error(`Image import: skipped ${filename} (${download.reason})`)
         continue
       }
-      const { bytes } = download
-
       const extension = filename.slice(filename.lastIndexOf('.'))
+      const bytes = await optimizeImportedJpeg(download.bytes, extension)
       const path = `${user.id}/${id}/thumbnails/${filename}`
       const { error: uploadError } = await supabase.storage
         .from(STORAGE_BUCKETS.MODEL_THUMBNAILS)
