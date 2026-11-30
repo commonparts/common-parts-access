@@ -42,6 +42,8 @@ Model files and photos go through the existing three-phase client-upload pipelin
 
 Photos are accepted as JPG, PNG, WebP or GIF, up to 8 MB each and 10 per part. The accepted formats have a single source, `FILE_TYPES.IMAGE_FILES` in `constants/app.ts`, read by both the photo picker and the registration check in `POST /api/parts/[slug]/files`; each object is stored with the content type `inferImageContentType` (`lib/storage/image-processing.ts`) maps from its extension (#217).
 
+Before upload, the browser tries to resize JPEGs over 300 kB to at most 1,600 pixels on the longest edge and re-encode them at quality 82. It applies the photo's orientation and uses the smaller file when encoding succeeds. Registration records the stored size. The same upload path handles new photos on published parts (#565).
+
 The upload button stays disabled until the session is ready — the storage path needs the owner id, which arrives from an async auth call, and without the guard there is a window where a click silently does nothing.
 
 Registered images are shown as a thumbnail grid in canonical order, the first tagged as the thumbnail — the same treatment as curation, so it is obvious the gallery is in place rather than an opaque count.

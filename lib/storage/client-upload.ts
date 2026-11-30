@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { STORAGE_BUCKETS } from '@/constants/app'
 import { inferImageContentType, sanitizeFilename } from '@/lib/storage/image-processing'
+import { optimizeUploadedJpeg } from '@/lib/storage/jpeg-optimization.client'
 import { resolveModelContentType } from '@/lib/storage/upload'
 import { getFileExtension } from '@/lib/storage/file-validation'
 
@@ -86,10 +87,13 @@ async function uploadFileToStorage(params: {
   const contentType = params.kind === 'thumbnail'
     ? (inferImageContentType(extension) || 'image/jpeg')
     : resolveModelContentType(extension)
+  const uploadFile = params.kind === 'thumbnail'
+    ? await optimizeUploadedJpeg(params.file, extension)
+    : params.file
 
   const { error } = await params.supabase.storage
     .from(bucket)
-    .upload(path, params.file, { upsert: false, contentType })
+    .upload(path, uploadFile, { upsert: false, contentType })
 
   if (error) throw new StorageUploadError(params.file.name, error)
 
@@ -99,7 +103,7 @@ async function uploadFileToStorage(params: {
     filename,
     originalName: params.file.name,
     extension: extension.replace(/^\./, ''),
-    size: params.file.size,
+    size: uploadFile.size,
     category: params.kind === 'thumbnail' ? 'image' : 'model',
   }
 }
