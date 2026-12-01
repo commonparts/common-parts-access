@@ -13,6 +13,9 @@ import { getApiTranslations } from '@/lib/api/translations'
 
 export const runtime = 'nodejs'
 
+// Data, constraint, access, and explicit rollback errors reported by PostgreSQL.
+const CONFIRMED_ROLLBACK = /^(?:(?:22|23|42)[0-9A-Z]{3}|4000[012]|40P01|P0001)$/
+
 // POST /api/curation/drafts/[id]/import-images — imports the source's
 // gallery images into the draft: downloaded server-side, stored under
 // numbered filenames (00-…, 01-…) so the canonical filename sort makes the
@@ -62,19 +65,24 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     }
 
     const fileRows: DraftPartFile[] = []
+    const importSuffix = `-${crypto.randomUUID()}`
 
     for (const imageUrl of imageUrls) {
       // Numbering follows successful imports so the sequence stays gapless
       // even when an individual image is skipped.
-      const filename = numberedImageFilename(fileRows.length, imageUrl)
-      if (!filename) continue
+      const numberedFilename = numberedImageFilename(fileRows.length, imageUrl)
+      if (!numberedFilename) continue
 
       const download = await downloadSourceImage(imageUrl, gallery.downloadHeaders)
       if (!download.ok) {
-        console.error(`Image import: skipped ${filename} (${download.reason})`)
+        console.error(`Image import: skipped ${numberedFilename} (${download.reason})`)
         continue
       }
-      const extension = filename.slice(filename.lastIndexOf('.'))
+      const extensionIndex = numberedFilename.lastIndexOf('.')
+      const extension = numberedFilename.slice(extensionIndex)
+      // Separate attempts can overlap without sharing Storage objects.
+      const baseLimit = MAX_FILENAME_LENGTH - importSuffix.length - extension.length
+      const filename = `${numberedFilename.slice(0, Math.min(extensionIndex, baseLimit))}${importSuffix}${extension}`
       const bytes = await optimizeImportedJpeg(download.bytes, extension)
       const path = `${user.id}/${id}/thumbnails/${filename}`
       const { error: uploadError } = await supabase.storage
@@ -104,16 +112,17 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     }
 
     const { saved, images, error } = await registerDraftPartFiles(supabase, draft, fileRows, true)
+    if (saved === false || CONFIRMED_ROLLBACK.test(error?.code ?? '')) {
+      await supabase.storage
+        .from(STORAGE_BUCKETS.MODEL_THUMBNAILS)
+        .remove(fileRows.map((f) => f.upload_path))
+        .catch(() => {})
+    }
     if (error) {
       console.error('Image import: failed to register files', error)
       return NextResponse.json({ error: t('imageImportFailed') }, { status: 500 })
     }
     if (!saved) {
-      // These objects were created by this import and the database declined the batch.
-      await supabase.storage
-        .from(STORAGE_BUCKETS.MODEL_THUMBNAILS)
-        .remove(fileRows.map((f) => f.upload_path))
-        .catch(() => {})
       return NextResponse.json({ error: t('imageImportFailed') }, { status: 409 })
     }
 
