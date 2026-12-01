@@ -69,16 +69,19 @@ describe('Cults3D curation', () => {
       data: { creation: { illustrations: [
         { position: 2, imageUrl: 'https://images.cults3d.com/side.jpg' },
         { position: 0, imageUrl: 'https://example.com/other.png' },
-        { position: 1, imageUrl: 'https://files.cults3d.com/front.png' },
-        { position: 3, imageUrl: 'http://files.cults3d.com/back.png' },
+        { position: 1, imageUrl: 'https://fbi.cults3d.com/uploaders/123/illustration-file/456/front.png' },
+        { position: 3, imageUrl: 'http://fbi.cults3d.com/back.png' },
+        { position: 4, imageUrl: 'https://fbi.cults3d.com.example.com/back.png' },
+        { position: 5, imageUrl: 'https://files.cults3d.com/top.png' },
       ] } },
     })))
     expect(enabledImageImportPlatforms()).toContain('cults3d')
     const gallery = resolveSourceGallery('https://cults3d.com/en/3d-model/home/door-handle')
     expect(gallery?.downloadHeaders).toEqual({})
     expect(await gallery?.listImageUrls()).toEqual([
-      'https://files.cults3d.com/front.png',
+      'https://fbi.cults3d.com/uploaders/123/illustration-file/456/front.png',
       'https://images.cults3d.com/side.jpg',
+      'https://files.cults3d.com/top.png',
     ])
     expect(resolveSourceGallery(SOURCE_URL.replace('www.cults3d.com', 'example.com'))).toBeNull()
     expect(resolveSourceGallery(SOURCE_URL.replace('poignee-de-porte', '%FF'))).toBeNull()

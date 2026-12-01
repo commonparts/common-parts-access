@@ -79,7 +79,7 @@ interface Cults3dGallery {
   illustrations?: Array<{ imageUrl?: string | null; position?: number | null } | null> | null
 }
 
-const CULTS3D_IMAGE_HOSTS = new Set(['files.cults3d.com', 'images.cults3d.com'])
+const CULTS3D_IMAGE_HOSTS = new Set(['fbi.cults3d.com', 'files.cults3d.com', 'images.cults3d.com'])
 
 /** Lists the gallery in illustration order, keeping only HTTPS Cults image hosts. */
 async function fetchCults3dImageUrls(slug: string): Promise<string[]> {
