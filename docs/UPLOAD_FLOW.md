@@ -42,6 +42,8 @@ Model files and photos go through the existing three-phase client-upload pipelin
 
 Photos are accepted as JPG, PNG, WebP or GIF, up to 8 MB each and 10 per part. The accepted formats have a single source, `FILE_TYPES.IMAGE_FILES` in `constants/app.ts`, read by both the photo picker and the registration check in `POST /api/parts/[slug]/files`; each object is stored with the content type `inferImageContentType` (`lib/storage/image-processing.ts`) maps from its extension (#217).
 
+Before upload, the browser tries to resize JPEGs over 300 kB to at most 1,600 pixels on the longest edge and re-encode them at quality 82. It checks the JPEG header before decoding and keeps the original if the dimensions are unavailable or exceed 16 megapixels. It applies the photo's orientation and uses the smaller file when encoding succeeds. Registration records the stored size. The same upload path handles new photos on published parts (#565).
+
 The upload button stays disabled until the session is ready — the storage path needs the owner id, which arrives from an async auth call, and without the guard there is a window where a click silently does nothing.
 
 Registered images are shown as a thumbnail grid in canonical order, the first tagged as the thumbnail — the same treatment as curation, so it is obvious the gallery is in place rather than an opaque count.
@@ -99,6 +101,14 @@ Covered by `lib/upload/payload.test.ts` and `lib/schemas/drafts.test.ts`.
 
 Every upload query is scoped `origin_type = 'original'`, mirroring the `'curated'` scoping in `queries/curation.ts`. That single filter is what keeps the flows apart: **original actions cannot mutate a curation draft, and elsewhere actions cannot mutate an upload draft**, in either direction and regardless of who owns the row.
 
+## Edit a published part
+
+The owner can open **Edit** from **My parts** to update the title, description, instructions and photos of a published part (#563). Photo selections apply when the owner saves. Each existing photo can be downloaded before saving a removal. Removing the thumbnail promotes the first retained photo or, if all existing photos were removed, the first newly added photo. An empty gallery uses the placeholder.
+
+The browser uploads new photos directly to Storage. Each save attempt uses fresh paths for the new photos. The save action validates the request, checks the session and calls `edit_published_part` to update the listing and its image registrations in one transaction. The function checks ownership and the revision opened in the form. A stale form asks the owner to reopen the editor.
+
+The browser removes the uploads for an attempt when the server confirms the rejection.
+
 ## API endpoints
 
 The reads below require an authenticated session (401 otherwise). Mutations use `savePublication` (`createOriginal` / `updateOriginal`) and `publishPublication` (`track: 'original'`) in `lib/actions/publish.ts`, with the shared schemas of `lib/schemas/publish.ts`. An action returns `{ ok: true, data }` or `{ ok: false, error }`, plus named `blockers` on a failed publication gate. The replaced POST/PATCH handlers and publish route are removed (#485).
@@ -109,6 +119,8 @@ The reads below require an authenticated session (401 otherwise). Mutations use 
 | `/api/upload/drafts/[id]` | GET | Full draft state for resume (owner only; `user_id` stripped from the response). |
 
 File registration reuses `POST /api/parts/[slug]/files`; deletion reuses `DELETE /api/parts/[slug]`. Neither is upload-specific.
+
+The [published-part editor](#edit-a-published-part) saves through the `editPublishedPart` Server Action. `PUT /api/parts/[slug]` returns `405`.
 
 `POST /api/parts/upload` — the single-shot endpoint of the old form — is **removed**. It accepted origin type, hosting type and verification status from the client, which is exactly what this flow exists to prevent, and leaving it would have kept a second, unguarded way in. (`/api/parts/upload` now falls through to the `[slug]` route, which does not handle POST.)
 
@@ -141,7 +153,6 @@ Rows that predate this flow carry `originality_attested = false`, and are not ba
 - No source attribution. The uploader is the author; there is no other author to credit.
 - No self-declared verification status. New parts are `unverified`; verification is granted by the registry, not claimed by the uploader.
 - No `manufacturer` origin. Brand-official uploads need a way to verify a brand identity, which does not exist yet.
-- No editing of an already-published part: `/api/parts/[slug]` only handles `DELETE`, and answers `405` to `PUT`.
 - No contributor-facing brand creation; brands stay DB-curated.
 
 ## References

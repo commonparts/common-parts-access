@@ -143,8 +143,9 @@ export function CreateProductModal({
                 </div>
 
                 <div className="space-y-2">
-                  <Label>{t("image")}</Label>
+                  <Label htmlFor="create-image">{t("image")}</Label>
                   <FileUploader
+                    id="create-image"
                     accept=".jpg,.jpeg,.png,.webp"
                     multiple={false}
                     maxSize={5 * 1024 * 1024}
