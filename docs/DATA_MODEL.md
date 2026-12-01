@@ -115,6 +115,8 @@ External platforms parts come from: `slug`, `name`, `base_url`, `logo_url`, `imp
 ### `part_files`
 Files attached to a part: `filename`, `original_filename`, `file_type`, `file_size`, `file_category`, `upload_path` (storage path, source of truth), `checksum`. `upload_path` is relative to the bucket of `file_category`: `model` → `model-files`, `image` → `model-thumbnails` (`partFileBucket()` in `lib/storage/path-utils.ts`). Storage buckets keep their historical ids `model-files` and `model-thumbnails`. The former `file_url` column, which held the full public URL, is dropped by `20261105125752_relative_storage_references.sql` (#56). See [FILE_DOWNLOADS.md](./FILE_DOWNLOADS.md).
 
+`register_draft_part_files` locks an owned draft and rechecks its gallery and file limits before inserting file rows and updating its gallery in one transaction. The function runs as the caller under the existing owner policies on `parts` and `part_files`.
+
 From `/my-parts`, the owner of a published part can edit its title, description, instructions and gallery. The `edit_published_part` invoker function locks the part and checks the owner and `updated_at` before saving the part and its image registrations together. The `delete_part_with_media` invoker function takes the same lock and returns the associated file paths while deleting the part in the same transaction. Storage cleanup follows the commits.
 
 #### Storage references

@@ -96,6 +96,8 @@ The endpoint resolves the gallery from the draft's source URL (`resolveSourceGal
 
 Before registering JPEGs over 300 kB, the import tries to apply their orientation, resize the longest edge to at most 1,600 pixels and re-encode at quality 82. It stores the smaller result when encoding succeeds. The numbered filenames and gallery order are preserved (#565).
 
+The import uses `register_draft_part_files` to save file rows and the gallery together. It rechecks draft status and the absence of other registered photos under the part lock, so the first completed registration determines the gallery.
+
 ### 5. Review & publish
 
 - The review screen renders the **actual part page** (`components/part/part-details.tsx`) against the draft. The part-details API serves the owner their own draft so the preview is faithful.

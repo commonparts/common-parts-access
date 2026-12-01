@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { getCurationDraft } from '@/lib/supabase/queries/curation'
+import { registerDraftPartFiles, type DraftPartFile } from '@/lib/supabase/queries/part-files'
 import { downloadSourceImage, numberedImageFilename, resolveSourceGallery } from '@/lib/curation/source-images'
 import { inferImageContentType } from '@/lib/storage/image-processing'
 import { optimizeImportedJpeg } from '@/lib/storage/jpeg-optimization.server'
 import { PART_UPLOAD_LIMITS } from '@/lib/storage/file-validation'
-import { mergeImageUrls } from '@/lib/utils/images'
 import { resolveStorageUrls } from '@/lib/storage/url'
-import { toStorageReference } from '@/lib/storage/path-utils'
 import { isValidUuid } from '@/lib/utils/validation'
 import { MAX_FILENAME_LENGTH, STORAGE_BUCKETS } from '@/constants/app'
 import { getApiTranslations } from '@/lib/api/translations'
@@ -62,18 +61,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       return NextResponse.json({ imported: 0, images: resolveStorageUrls(draft.images) })
     }
 
-    const fileRows: {
-      part_id: string
-      filename: string
-      original_filename: string
-      file_type: string
-      file_size: number
-      file_category: 'image'
-      upload_path: string
-    }[] = []
-    // Storage reference of each imported image, in import order, for the
-    // gallery: relative `bucket/path`, resolved at the API boundary (#56).
-    const importedImageRefs: string[] = []
+    const fileRows: DraftPartFile[] = []
 
     for (const imageUrl of imageUrls) {
       // Numbering follows successful imports so the sequence stays gapless
@@ -100,10 +88,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         continue
       }
 
-      importedImageRefs.push(toStorageReference(STORAGE_BUCKETS.MODEL_THUMBNAILS, path))
       const originalName = imageUrl.split('/').pop() ?? filename
       fileRows.push({
-        part_id: id,
         filename,
         original_filename: originalName.slice(0, MAX_FILENAME_LENGTH),
         file_type: extension.replace(/^\./, ''),
@@ -117,27 +103,21 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       return NextResponse.json({ imported: 0, images: resolveStorageUrls(draft.images) })
     }
 
-    const { error: insertError } = await supabase.from('part_files').insert(fileRows)
-    if (insertError) {
-      console.error('Image import: failed to register files', insertError)
-      // Best-effort storage rollback so a retry does not hit upsert conflicts.
+    const { saved, images, error } = await registerDraftPartFiles(supabase, draft, fileRows, true)
+    if (error) {
+      console.error('Image import: failed to register files', error)
+      return NextResponse.json({ error: t('imageImportFailed') }, { status: 500 })
+    }
+    if (!saved) {
+      // These objects were created by this import and the database declined the batch.
       await supabase.storage
         .from(STORAGE_BUCKETS.MODEL_THUMBNAILS)
         .remove(fileRows.map((f) => f.upload_path))
         .catch(() => {})
-      return NextResponse.json({ error: t('imageImportFailed') }, { status: 500 })
+      return NextResponse.json({ error: t('imageImportFailed') }, { status: 409 })
     }
 
-    const sortedImages = mergeImageUrls(draft.thumbnail_url, draft.images, importedImageRefs)
-    const { error: updateError } = await supabase
-      .from('parts')
-      .update({ images: sortedImages, thumbnail_url: sortedImages[0] })
-      .eq('id', id)
-    if (updateError) {
-      console.error('Image import: failed to update part thumbnail', updateError)
-    }
-
-    return NextResponse.json({ imported: fileRows.length, images: resolveStorageUrls(sortedImages) })
+    return NextResponse.json({ imported: fileRows.length, images: resolveStorageUrls(images) })
   } catch (error) {
     console.error('Curation image import failed', error)
     return NextResponse.json({ error: t('serverError') }, { status: 500 })

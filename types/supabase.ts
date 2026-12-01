@@ -1165,6 +1165,16 @@ export type Database = {
         Args: { p_part_id: string; p_product_id: string }
         Returns: undefined
       }
+      register_draft_part_files: {
+        Args: {
+          p_expected_gallery: Json
+          p_files: Json
+          p_images: string[]
+          p_only_empty_gallery: boolean
+          p_part_id: string
+        }
+        Returns: boolean
+      }
       release_storage_ownership: {
         Args: { p_user_id: string }
         Returns: number

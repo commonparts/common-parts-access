@@ -38,7 +38,7 @@ It is recorded on the row at **creation**, not at publish: a draft in this flow 
 
 ### 2. Files
 
-Model files and photos go through the existing three-phase client-upload pipeline (`lib/storage/client-upload.ts` → `POST /api/parts/[slug]/files`), which keeps file bytes out of the serverless body-size limit. Files are registered as soon as they upload, so leaving the session does not lose them.
+Model files and photos go through the three-phase client-upload pipeline (`lib/storage/client-upload.ts` → `POST /api/parts/[slug]/files`), which keeps file bytes out of the serverless body-size limit. After the upload, `register_draft_part_files` locks the draft and saves the file rows and gallery together. If the part has left draft status or the gallery changed since registration began, the endpoint returns `409` and leaves the saved files and gallery intact.
 
 Photos are accepted as JPG, PNG, WebP or GIF, up to 8 MB each and 10 per part. The accepted formats have a single source, `FILE_TYPES.IMAGE_FILES` in `constants/app.ts`, read by both the photo picker and the registration check in `POST /api/parts/[slug]/files`; each object is stored with the content type `inferImageContentType` (`lib/storage/image-processing.ts`) maps from its extension (#217).
 

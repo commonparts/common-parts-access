@@ -660,7 +660,6 @@
     "thumbnailsLimit": "Ajouter {count, plural, one {# photo} other {# photos}} dépasserait la limite de {max} ({existing} déjà enregistrées)",
     "curatedNoModelFiles": "Une pièce publiée ailleurs n’héberge pas de fichiers de modèle : ses fichiers restent à la source. Envoyez uniquement des photos.",
     "registerFailed": "Les fichiers envoyés n’ont pas pu être enregistrés. Veuillez réessayer.",
-    "registeredWithoutUpdate": "Les fichiers ont été enregistrés, mais la pièce n’a pas pu être mise à jour",
     "fileNotDownloadable": "Ce fichier n’est pas disponible au téléchargement",
     "likeFailed": "Votre « j’aime » n’a pas pu être enregistré. Veuillez réessayer.",
     "trackingFailed": "La visite n’a pas pu être enregistrée",
