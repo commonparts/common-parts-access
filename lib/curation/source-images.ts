@@ -1,7 +1,8 @@
+import { CULTS3D_BASE_URL, isCults3dConfigured, queryCults3dCreation } from '@/lib/curation/cults3d-api'
 import { FILE_TYPES } from '@/constants/app'
 import { PART_UPLOAD_LIMITS } from '@/lib/storage/file-validation'
 import { sanitizeFilename } from '@/lib/storage/image-processing'
-import { parsePrintablesModelId, parseThingiverseThingId } from '@/lib/curation/prefill-parsing'
+import { parseCults3dModelSlug, parsePrintablesModelId, parseThingiverseThingId } from '@/lib/curation/prefill-parsing'
 import { PRINTABLES_BASE_URL, PRINTABLES_MEDIA_BASE_URL, queryPrintables } from '@/lib/curation/printables-api'
 import {
   getThingiverse,
@@ -74,6 +75,38 @@ async function fetchThingiverseImageUrls(thingId: string): Promise<string[]> {
   return thingiverseImageUrls(await getThingiverse<unknown>(`/things/${thingId}/images`))
 }
 
+interface Cults3dGallery {
+  illustrations?: Array<{ imageUrl?: string | null; position?: number | null } | null> | null
+}
+
+const CULTS3D_IMAGE_HOSTS = new Set(['files.cults3d.com', 'images.cults3d.com'])
+
+/** Lists the gallery in illustration order, keeping only HTTPS Cults image hosts. */
+async function fetchCults3dImageUrls(slug: string): Promise<string[]> {
+  const creation = await queryCults3dCreation<Cults3dGallery>(
+    slug,
+    'illustrations { imageUrl(version: DEFAULT) position }',
+  )
+  const illustrations = creation?.illustrations
+  if (!Array.isArray(illustrations)) return []
+  return illustrations
+    .map((image, index) => ({
+      url: typeof image?.imageUrl === 'string' ? image.imageUrl.trim() : '',
+      position: typeof image?.position === 'number' ? image.position : index,
+    }))
+    .sort((a, b) => a.position - b.position)
+    .map(({ url }) => url)
+    .filter((url) => {
+      try {
+        const parsed = new URL(url)
+        return parsed.protocol === 'https:' && !parsed.port && !parsed.username && !parsed.password
+          && CULTS3D_IMAGE_HOSTS.has(parsed.hostname)
+      } catch {
+        return false
+      }
+    })
+}
+
 /** A platform whose gallery the import endpoint can read. */
 interface SourceGallery {
   /** source_platforms.slug */
@@ -110,6 +143,14 @@ const SOURCE_GALLERIES: SourceGallery[] = [
     // that does not identify itself — Node's default User-Agent included (#431).
     downloadHeaders: { 'User-Agent': THINGIVERSE_USER_AGENT },
   },
+  {
+    platform: 'cults3d',
+    host: normalizedHostname(CULTS3D_BASE_URL),
+    isEnabled: isCults3dConfigured,
+    parseId: parseCults3dModelSlug,
+    listImageUrls: fetchCults3dImageUrls,
+    downloadHeaders: {},
+  },
 ]
 
 /** A draft's source gallery, resolved from its source URL. */
@@ -122,8 +163,7 @@ export interface ResolvedSourceGallery {
 
 /**
  * Source platforms the image import can run for on this server, passed to
- * the publish UI so it never offers an import that cannot run. Thingiverse
- * is listed only when THINGIVERSE_APP_TOKEN is set (#431).
+ * the publish UI so it only offers imports enabled by server configuration.
  */
 export function enabledImageImportPlatforms(): string[] {
   return SOURCE_GALLERIES.filter((gallery) => gallery.isEnabled()).map((gallery) => gallery.platform)

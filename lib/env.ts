@@ -36,6 +36,8 @@ const serverEnvSchema = publicEnvSchema.extend({
   CURATOR_USER_IDS: optionalString,
   /** Thingiverse app token; unset disables the extractor and the image import. */
   THINGIVERSE_APP_TOKEN: optionalString,
+  CULTS3D_USERNAME: optionalString,
+  CULTS3D_API_KEY: optionalString,
   RAILWAY_API_TOKEN: optionalString,
   RAILWAY_PROJECT_ID: optionalString,
   SUPPORT_SUPABASE_MONTHLY_EUR: optionalAmount,

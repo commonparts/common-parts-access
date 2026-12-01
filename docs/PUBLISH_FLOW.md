@@ -113,7 +113,7 @@ Both gates revalidate the stored draft server-side in `publishPublication`. The 
 - **No bulk import, no auto-publish.** The elsewhere track stays unitary and judged; the review screen stays in the path.
 - **No curator role.** Any authenticated user, both tracks. Quality is enforced by the server gates, not by access control.
 - **No change to `origin_type` semantics.** In particular, no `(original, link_out)` combination.
-- **No extractor of its own.** Pre-fill is the curation tool's: Printables, and Thingiverse when `THINGIVERSE_APP_TOKEN` is set (#431) — see [CURATION_TOOL.md](CURATION_TOOL.md#pre-fill-from-the-source-url).
+- **No extractor of its own.** Pre-fill is the curation tool's: Printables and, when their credentials are configured, Thingiverse and Cults3D — see [CURATION_TOOL.md](CURATION_TOOL.md#pre-fill-from-the-source-url).
 - **No `manufacturer` origin, no contributor-facing brand creation.**
 
 ## Key files
