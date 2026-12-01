@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { FILE_TYPES } from '@/constants/app'
 import { PART_UPLOAD_LIMITS } from '@/lib/storage/file-validation'
-import { mergeImageUrls } from '@/lib/utils/images'
-import { partFileBucket, toStorageReference } from '@/lib/storage/path-utils'
+import { partFileBucket } from '@/lib/storage/path-utils'
+import { registerDraftPartFiles, type DraftPartFile } from '@/lib/supabase/queries/part-files'
 import { resolveStorageUrls } from '@/lib/storage/url'
 import { parseJsonBody } from '@/lib/api/parse'
 import { registerFilesSchema } from '@/lib/schemas/parts'
@@ -24,8 +24,8 @@ const CATEGORY_FOLDER_MAP: Record<string, string> = {
 } as const
 
 /**
- * Registers uploaded files for an existing part after the client has uploaded
- * them directly to Supabase Storage. Also updates part thumbnail/images.
+ * Registers files uploaded directly to Storage and updates the draft gallery
+ * in one transaction.
  *
  * Uses the [slug] route param to look up the part.
  * Stores the storage path of each file (`upload_path`) and adds each photo to
@@ -60,7 +60,7 @@ export async function POST(
     // Look up the part by slug — include images fields for merge on update
     const { data: part, error: partError } = await supabase
       .from('parts')
-      .select('id, user_id, origin_type, thumbnail_url, images')
+      .select('id, user_id, origin_type, status, thumbnail_url, images')
       .eq('slug', slug)
       .single()
 
@@ -70,6 +70,9 @@ export async function POST(
 
     if (part.user_id !== user.id) {
       return NextResponse.json({ error: t('forbidden') }, { status: 403 })
+    }
+    if (part.status !== 'draft') {
+      return NextResponse.json({ error: t('onlyDraftsEditable') }, { status: 409 })
     }
 
     const partId = part.id
@@ -81,18 +84,7 @@ export async function POST(
     const { files } = body.data
 
     // Validate and build each file row
-    const fileRows: {
-      part_id: string
-      filename: string
-      original_filename: string
-      file_type: string
-      file_size: number
-      file_category: string
-      upload_path: string
-    }[] = []
-    // Storage reference of each registered image, in registration order, for
-    // the part's gallery (parts.images).
-    const newImageRefs: string[] = []
+    const fileRows: DraftPartFile[] = []
 
     for (const { originalName, filename, extension, size, path, bucket, category } of files) {
       // Validate the bucket of the category before applying category-specific limits
@@ -133,14 +125,7 @@ export async function POST(
         return NextResponse.json({ error: t('pathMismatch') }, { status: 403 })
       }
 
-      // The gallery stores a relative reference derived from the validated
-      // bucket and path — never a client-provided URL
-      if (category === 'image') {
-        newImageRefs.push(toStorageReference(bucket, path))
-      }
-
       fileRows.push({
-        part_id: partId,
         filename,
         original_filename: originalName,
         file_type: normalizedExtension,
@@ -232,34 +217,13 @@ export async function POST(
       return NextResponse.json({ error: t('totalSizeExceeded') }, { status: 400 })
     }
 
-    // Insert file rows
-    const { error: insertError } = await supabase.from('part_files').insert(fileRows)
-    if (insertError) {
-      console.error('Failed to insert part_files rows', insertError)
+    const { saved, images, error } = await registerDraftPartFiles(supabase, part, fileRows)
+    if (error) {
+      console.error('Failed to register draft files', error)
       return NextResponse.json({ error: t('registerFailed') }, { status: 500 })
     }
-
-    // Update the part's gallery when photos were registered
-    // The current gallery in canonical order — returned to the client so it
-    // can preview registered images without a refetch.
-    const existingImages = part.images ?? []
-    let images = existingImages
-    if (newImageRefs.length > 0) {
-      images = mergeImageUrls(part.thumbnail_url, part.images, newImageRefs)
-      const { error: updateError } = await supabase
-        .from('parts')
-        .update({ images, thumbnail_url: images[0] })
-        .eq('id', partId)
-        .select('id')
-        .single()
-
-      if (updateError) {
-        console.error('Failed to update part after file registration', updateError)
-        return NextResponse.json(
-          { registered: fileRows.length, images: resolveStorageUrls(existingImages), warning: t('registeredWithoutUpdate') },
-          { status: 201 },
-        )
-      }
+    if (!saved) {
+      return NextResponse.json({ error: t('registerFailed') }, { status: 409 })
     }
 
     return NextResponse.json({ registered: fileRows.length, images: resolveStorageUrls(images) }, { status: 201 })

@@ -660,7 +660,6 @@
     "thumbnailsLimit": "Adding {count, plural, one {# photo} other {# photos}} would exceed the limit of {max} ({existing} already registered)",
     "curatedNoModelFiles": "A part published elsewhere does not host model files: its files stay at the source. Upload photos only.",
     "registerFailed": "The uploaded files could not be registered. Please try again.",
-    "registeredWithoutUpdate": "The files were registered, but the part could not be updated",
     "fileNotDownloadable": "This file is not available for download",
     "likeFailed": "Your like could not be saved. Please try again.",
     "trackingFailed": "The visit could not be recorded",
