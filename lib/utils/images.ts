@@ -1,7 +1,6 @@
 /**
  * Sorts an array of image URLs alphanumerically by filename, numeric-aware.
- * Defines the canonical display order for part images across all surfaces —
- * both at write time (API route) and at render time (legacy data fallback).
+ * Defines the order stored when registering draft photos.
  */
 export function sortImageUrls(urls: string[]): string[] {
   return [...urls].sort((a, b) => {
@@ -11,7 +10,7 @@ export function sortImageUrls(urls: string[]): string[] {
   })
 }
 
-/** The cover comes first, including when a legacy row stores it separately. */
+/** Puts the cover first and preserves the stored order of the remaining photos. */
 export function getPartImageReferences(thumbnail: string | null | undefined, images: string[] | null): string[] {
   return [...new Set([thumbnail ?? '', ...(images ?? [])].filter(Boolean))]
 }
