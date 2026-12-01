@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { STORAGE_BUCKETS } from '@/constants/app'
 import { inferImageContentType, sanitizeFilename } from '@/lib/storage/image-processing'
+import { optimizeUploadedJpeg } from '@/lib/storage/jpeg-optimization.client'
 import { resolveModelContentType } from '@/lib/storage/upload'
 import { getFileExtension } from '@/lib/storage/file-validation'
 
@@ -29,12 +30,11 @@ export interface ClientUploadedFile {
  * Best-effort removal of uploaded storage objects, grouped by bucket.
  * Swallows errors so the original failure is never masked.
  */
-async function cleanupUploadedFiles(
+export async function cleanupUploadedFiles(
   files: { bucket: string; path: string }[],
 ): Promise<void> {
   if (files.length === 0) return
 
-  const supabase = createClient()
   const grouped = files.reduce<Record<string, string[]>>((acc, f) => {
     acc[f.bucket] = acc[f.bucket] || []
     acc[f.bucket].push(f.path)
@@ -42,6 +42,7 @@ async function cleanupUploadedFiles(
   }, {})
 
   try {
+    const supabase = createClient()
     await Promise.all(
       Object.entries(grouped).map(([bucket, paths]) =>
         supabase.storage.from(bucket).remove(paths),
@@ -86,10 +87,13 @@ async function uploadFileToStorage(params: {
   const contentType = params.kind === 'thumbnail'
     ? (inferImageContentType(extension) || 'image/jpeg')
     : resolveModelContentType(extension)
+  const uploadFile = params.kind === 'thumbnail'
+    ? await optimizeUploadedJpeg(params.file, extension)
+    : params.file
 
   const { error } = await params.supabase.storage
     .from(bucket)
-    .upload(path, params.file, { upsert: false, contentType })
+    .upload(path, uploadFile, { upsert: false, contentType })
 
   if (error) throw new StorageUploadError(params.file.name, error)
 
@@ -99,7 +103,7 @@ async function uploadFileToStorage(params: {
     filename,
     originalName: params.file.name,
     extension: extension.replace(/^\./, ''),
-    size: params.file.size,
+    size: uploadFile.size,
     category: params.kind === 'thumbnail' ? 'image' : 'model',
   }
 }

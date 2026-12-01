@@ -1081,6 +1081,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_part_with_media: {
+        Args: { p_slug: string }
+        Returns: {
+          file_category: string
+          upload_path: string
+        }[]
+      }
+      edit_published_part: {
+        Args: {
+          p_details: Json
+          p_part_id: string
+          p_removed_images: string[]
+          p_revision: string
+          p_uploads: Json
+        }
+        Returns: string[]
+      }
       fetch_brand_nav: {
         Args: { p_brand_id: string; p_locale?: string }
         Returns: Json
@@ -1147,6 +1164,16 @@ export type Database = {
       refresh_print_report_stats: {
         Args: { p_part_id: string; p_product_id: string }
         Returns: undefined
+      }
+      register_draft_part_files: {
+        Args: {
+          p_expected_gallery: Json
+          p_files: Json
+          p_images: string[]
+          p_only_empty_gallery: boolean
+          p_part_id: string
+        }
+        Returns: boolean
       }
       release_storage_ownership: {
         Args: { p_user_id: string }

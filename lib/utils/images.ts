@@ -1,7 +1,6 @@
 /**
  * Sorts an array of image URLs alphanumerically by filename, numeric-aware.
- * Defines the canonical display order for part images across all surfaces —
- * both at write time (API route) and at render time (legacy data fallback).
+ * Defines the order stored when registering draft photos.
  */
 export function sortImageUrls(urls: string[]): string[] {
   return [...urls].sort((a, b) => {
@@ -9,6 +8,11 @@ export function sortImageUrls(urls: string[]): string[] {
     const fb = b.split('/').pop() ?? b
     return fa.localeCompare(fb, undefined, { numeric: true, sensitivity: 'base' })
   })
+}
+
+/** Puts the cover first and preserves the stored order of the remaining photos. */
+export function getPartImageReferences(thumbnail: string | null | undefined, images: string[] | null): string[] {
+  return [...new Set([thumbnail ?? '', ...(images ?? [])].filter(Boolean))]
 }
 
 /**
@@ -25,9 +29,10 @@ export function mergeImageUrls(
   const existingImages = Array.isArray(currentImages)
     ? currentImages.filter((img): img is string => typeof img === 'string')
     : []
-  const existingThumbnail =
-    typeof currentThumbnail === 'string' && currentThumbnail ? [currentThumbnail] : []
-  return sortImageUrls([...new Set([...existingThumbnail, ...existingImages, ...newUrls])])
+  return sortImageUrls(getPartImageReferences(
+    typeof currentThumbnail === 'string' ? currentThumbnail : null,
+    [...existingImages, ...newUrls],
+  ))
 }
 
 /**
