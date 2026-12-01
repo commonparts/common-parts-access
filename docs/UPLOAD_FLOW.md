@@ -120,6 +120,8 @@ The reads below require an authenticated session (401 otherwise). Mutations use 
 
 File registration reuses `POST /api/parts/[slug]/files`; deletion reuses `DELETE /api/parts/[slug]`. Neither is upload-specific.
 
+The [published-part editor](#edit-a-published-part) saves through the `editPublishedPart` Server Action. `PUT /api/parts/[slug]` returns `405`.
+
 `POST /api/parts/upload` — the single-shot endpoint of the old form — is **removed**. It accepted origin type, hosting type and verification status from the client, which is exactly what this flow exists to prevent, and leaving it would have kept a second, unguarded way in. (`/api/parts/upload` now falls through to the `[slug]` route, which does not handle POST.)
 
 ## Data model
@@ -151,7 +153,6 @@ Rows that predate this flow carry `originality_attested = false`, and are not ba
 - No source attribution. The uploader is the author; there is no other author to credit.
 - No self-declared verification status. New parts are `unverified`; verification is granted by the registry, not claimed by the uploader.
 - No `manufacturer` origin. Brand-official uploads need a way to verify a brand identity, which does not exist yet.
-- No editing of an already-published part: `/api/parts/[slug]` only handles `DELETE`, and answers `405` to `PUT`.
 - No contributor-facing brand creation; brands stay DB-curated.
 
 ## References

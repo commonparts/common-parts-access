@@ -71,6 +71,8 @@ export function FilesStep({
   const t = useTranslations('FilesStep')
   const { formData } = form
   const nothingSelected = formData.files.length === 0 && formData.thumbnails.length === 0
+  const modelFilesId = `${idPrefix}-model-files`
+  const photosId = `${idPrefix}-photos`
 
   return (
     <Card>
@@ -112,8 +114,9 @@ export function FilesStep({
             </div>
           ) : (
             <div className="space-y-2xs">
-              <Label>{t('modelFiles')}</Label>
+              <Label htmlFor={modelFilesId}>{t('modelFiles')}</Label>
               <FileUploader
+                id={modelFilesId}
                 accept={FILE_TYPES.MODEL_FILES.join(',')}
                 multiple
                 onFilesSelect={(files) => form.setValue('files', files)}
@@ -127,9 +130,10 @@ export function FilesStep({
           )}
 
           <div className="space-y-2xs">
-            <Label>{t('photos')}</Label>
+            <Label htmlFor={photosId}>{t('photos')}</Label>
             {importingImages && <p className="text-sm text-text-secondary">{t('importing')}</p>}
             <FileUploader
+              id={photosId}
               accept={FILE_TYPES.IMAGE_FILES.join(',')}
               multiple
               disabled={importingImages}
