@@ -1,7 +1,9 @@
+import { extname } from 'node:path'
+import sharp from 'sharp'
 import { CULTS3D_BASE_URL, isCults3dConfigured, queryCults3dCreation } from '@/lib/curation/cults3d-api'
 import { FILE_TYPES } from '@/constants/app'
 import { PART_UPLOAD_LIMITS } from '@/lib/storage/file-validation'
-import { sanitizeFilename } from '@/lib/storage/image-processing'
+import { inferImageContentType, sanitizeFilename } from '@/lib/storage/image-processing'
 import { parseCults3dModelSlug, parsePrintablesModelId, parseThingiverseThingId } from '@/lib/curation/prefill-parsing'
 import { PRINTABLES_BASE_URL, PRINTABLES_MEDIA_BASE_URL, queryPrintables } from '@/lib/curation/printables-api'
 import {
@@ -81,6 +83,16 @@ interface Cults3dGallery {
 
 const CULTS3D_IMAGE_HOSTS = new Set(['fbi.cults3d.com', 'files.cults3d.com', 'images.cults3d.com'])
 
+function parseCults3dImageUrl(url: string): URL | null {
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'https:' && !parsed.port && !parsed.username && !parsed.password
+      && CULTS3D_IMAGE_HOSTS.has(parsed.hostname) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 /** Lists the gallery in illustration order, keeping only HTTPS Cults image hosts. */
 async function fetchCults3dImageUrls(slug: string): Promise<string[]> {
   const creation = await queryCults3dCreation<Cults3dGallery>(
@@ -96,15 +108,7 @@ async function fetchCults3dImageUrls(slug: string): Promise<string[]> {
     }))
     .sort((a, b) => a.position - b.position)
     .map(({ url }) => url)
-    .filter((url) => {
-      try {
-        const parsed = new URL(url)
-        return parsed.protocol === 'https:' && !parsed.port && !parsed.username && !parsed.password
-          && CULTS3D_IMAGE_HOSTS.has(parsed.hostname)
-      } catch {
-        return false
-      }
-    })
+    .filter((url) => parseCults3dImageUrl(url) !== null)
 }
 
 /** A platform whose gallery the import endpoint can read. */
@@ -207,8 +211,8 @@ export type SourceImageDownload =
  * Security: the listings only return URLs on the platform's own CDN host,
  * and redirects are refused rather than followed, so a redirect cannot send
  * the server to another host — an internal address included. The response
- * must declare an image content type, so an HTML page served with a 200 is
- * never stored as a picture.
+ * must declare an image content type, or be a binary Cults3D response whose
+ * detected image format matches its filename extension.
  */
 export async function downloadSourceImage(
   url: string,
@@ -232,7 +236,10 @@ export async function downloadSourceImage(
     return { ok: false, reason: `HTTP ${res.status}${challenge}` }
   }
   const contentType = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase() ?? ''
-  if (!contentType.startsWith('image/')) {
+  // Cults3D can serve original images with a generic binary content type.
+  const cultsBinaryUrl = contentType === 'application/octet-stream' ? parseCults3dImageUrl(url) : null
+  const expectedImageType = cultsBinaryUrl ? inferImageContentType(extname(cultsBinaryUrl.pathname)) : undefined
+  if (!contentType.startsWith('image/') && !expectedImageType) {
     return { ok: false, reason: `not an image (${contentType || 'no content type'})` }
   }
   // Reject oversized responses before buffering, when the server advertises
@@ -251,6 +258,12 @@ export async function downloadSourceImage(
   // Content-Length may be absent or wrong, so the buffered size is still checked.
   if (bytes.byteLength === 0) return { ok: false, reason: 'empty body' }
   if (bytes.byteLength > PART_UPLOAD_LIMITS.maxThumbnailSize) return { ok: false, reason: 'too large' }
+  if (expectedImageType) {
+    const metadata = await sharp(bytes).metadata().catch(() => null)
+    if (!metadata || `image/${metadata.format}` !== expectedImageType) {
+      return { ok: false, reason: 'binary body does not match the image extension' }
+    }
+  }
   return { ok: true, bytes }
 }
 
