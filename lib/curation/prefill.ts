@@ -1,12 +1,15 @@
+import { CULTS3D_BASE_URL, isCults3dConfigured, queryCults3dCreation } from '@/lib/curation/cults3d-api'
 import { getActiveSourcePlatforms } from '@/lib/supabase/queries/platforms'
 import { getLicenseBySpdxId } from '@/lib/supabase/queries/licenses'
 import {
   derivePrintablesPrintMetadata,
   derivePrintablesTexts,
   deriveThingiverseFields,
+  parseCults3dModelSlug,
   parsePrintablesModelId,
   parseThingiverseThingId,
   PRINTABLES_LICENSE_TO_SPDX,
+  sourceDescriptionToInstructions,
   type PrintablesPrintDetails,
   type ThingiverseThing,
 } from '@/lib/curation/prefill-parsing'
@@ -105,6 +108,36 @@ async function extractFromThingiverse(url: URL): Promise<Partial<CurationPrefill
   return { ...fields, licenseId: await licenseIdForSpdx(licenseSpdxId) }
 }
 
+interface Cults3dCreation {
+  creator?: { nick?: string | null; shortUrl?: string | null } | null
+  license?: { spdxId?: string | null } | null
+  description?: string | null
+}
+
+/** Looks up the author, declared SPDX license and design text for a Cults3D model. */
+async function extractFromCults3d(url: URL): Promise<Partial<CurationPrefill>> {
+  if (!isCults3dConfigured()) return {}
+  const slug = parseCults3dModelSlug(url)
+  if (!slug) return {}
+
+  const creation = await queryCults3dCreation<Cults3dCreation>(
+    slug,
+    'creator { nick shortUrl } license { spdxId } description',
+  )
+  if (!creation) return {}
+
+  const profileUrl = creation.creator?.shortUrl
+  return {
+    instructions: sourceDescriptionToInstructions(creation.description),
+    originalAuthor: creation.creator?.nick?.trim() || null,
+    originalAuthorUrl: profileUrl?.startsWith('https://')
+      && normalizedHostname(profileUrl) === normalizedHostname(CULTS3D_BASE_URL)
+      ? profileUrl
+      : null,
+    licenseId: await licenseIdForSpdx(creation.license?.spdxId),
+  }
+}
+
 /**
  * Per-platform extractors, keyed by source_platforms.slug. Platforms absent
  * from this registry still get platform detection — only author, license and
@@ -114,6 +147,7 @@ async function extractFromThingiverse(url: URL): Promise<Partial<CurationPrefill
 const EXTRACTORS: Record<string, (url: URL) => Promise<Partial<CurationPrefill>>> = {
   printables: extractFromPrintables,
   thingiverse: extractFromThingiverse,
+  cults3d: extractFromCults3d,
 }
 
 /**

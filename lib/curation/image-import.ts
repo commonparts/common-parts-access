@@ -4,7 +4,7 @@
  * imports, so the publish UI can share it with the tests.
  *
  * The platforms the import can run for depend on the server configuration
- * (Thingiverse needs THINGIVERSE_APP_TOKEN, #431), so the server computes
+ * so the server computes
  * them (`enabledImageImportPlatforms`) and the UI passes them in.
  */
 

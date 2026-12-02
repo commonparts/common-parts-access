@@ -21,8 +21,7 @@ const CONFIRMED_ROLLBACK = /^(?:(?:22|23|42)[0-9A-Z]{3}|4000[012]|40P01|P0001)$/
 // numbered filenames (00-…, 01-…) so the canonical filename sort makes the
 // source's first image the thumbnail and preserves the slideshow order.
 // Best-effort per image: an unreachable or invalid image is skipped and
-// logged with its reason, never a failure of the whole import. Printables
-// sources, and Thingiverse sources when THINGIVERSE_APP_TOKEN is set (#431).
+// logged with its reason. The gallery must be enabled in the server configuration.
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const t = await getApiTranslations(request)
   try {
