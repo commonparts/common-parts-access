@@ -1,7 +1,13 @@
-import { JPEG_MAX_EDGE, JPEG_QUALITY, shouldOptimizeJpeg } from './image-processing'
+import {
+  inferImageContentType,
+  readStaticPngPixelCount,
+  shouldOptimizeThumbnail,
+  THUMBNAIL_HEADER_SCAN_BYTES,
+  THUMBNAIL_MAX_EDGE,
+  THUMBNAIL_QUALITY,
+} from './image-processing'
 
-const JPEG_HEADER_SCAN_BYTES = 256 * 1024
-const JPEG_CLIENT_MAX_INPUT_PIXELS = 16_000_000
+const CLIENT_MAX_INPUT_PIXELS = 16_000_000
 const JPEG_MARKER_PREFIX = 0xff
 const JPEG_START_OF_IMAGE = 0xffd8
 const JPEG_START_OF_SCAN = 0xda
@@ -35,34 +41,38 @@ function readJpegPixelCount(header: DataView): number | null {
 }
 
 /**
- * Returns a smaller JPEG under the original filename when it can be encoded.
+ * Returns a smaller WebP with its matching extension when it can be encoded.
  * Falls back to the original if dimensions are unknown or exceed the browser
  * budget, decoding or encoding fails, or the result is no smaller.
  */
-export async function optimizeUploadedJpeg(file: File, extension: string): Promise<File> {
-  if (!shouldOptimizeJpeg(extension, file.size)) return file
+export async function optimizeUploadedThumbnail(file: File, extension: string): Promise<File> {
+  if (!shouldOptimizeThumbnail(extension, file.size)) return file
 
   try {
-    const header = new DataView(await file.slice(0, JPEG_HEADER_SCAN_BYTES).arrayBuffer())
-    const pixels = readJpegPixelCount(header)
-    if (pixels === null || pixels > JPEG_CLIENT_MAX_INPUT_PIXELS) return file
+    const header = new DataView(await file.slice(0, THUMBNAIL_HEADER_SCAN_BYTES).arrayBuffer())
+    const pixels = inferImageContentType(extension) === 'image/png'
+      ? readStaticPngPixelCount(header)
+      : readJpegPixelCount(header)
+    if (pixels === null || pixels > CLIENT_MAX_INPUT_PIXELS) return file
 
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
     const canvas = document.createElement('canvas')
     try {
-      const scale = Math.min(1, JPEG_MAX_EDGE / Math.max(bitmap.width, bitmap.height))
+      const scale = Math.min(1, THUMBNAIL_MAX_EDGE / Math.max(bitmap.width, bitmap.height))
       canvas.width = Math.max(1, Math.round(bitmap.width * scale))
       canvas.height = Math.max(1, Math.round(bitmap.height * scale))
       const context = canvas.getContext('2d')
       if (!context) return file
+      context.imageSmoothingQuality = 'high'
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
 
       const blob = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY / 100)
+        canvas.toBlob(resolve, 'image/webp', THUMBNAIL_QUALITY / 100)
       })
-      if (!blob || blob.type !== 'image/jpeg' || blob.size >= file.size) return file
+      if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file
 
-      return new File([blob], file.name, { type: blob.type, lastModified: file.lastModified })
+      const filename = file.name.slice(0, -extension.length) + '.webp'
+      return new File([blob], filename, { type: blob.type, lastModified: file.lastModified })
     } finally {
       bitmap.close()
       canvas.width = 0

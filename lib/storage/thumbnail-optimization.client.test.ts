@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { optimizeUploadedJpeg } from './jpeg-optimization.client'
+import { optimizeUploadedThumbnail } from './thumbnail-optimization.client'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -15,10 +15,10 @@ function jpegFile(width: number, height: number): File {
   return new File([bytes], 'photo.jpg', { lastModified: 42 })
 }
 
-describe('optimizeUploadedJpeg', () => {
-  it('uploads the smaller encoding under the same filename', async () => {
+describe('optimizeUploadedThumbnail', () => {
+  it('returns the smaller WebP with a matching extension', async () => {
     const original = jpegFile(2800, 1400)
-    const blob = new Blob(['encoded'], { type: 'image/jpeg' })
+    const blob = new Blob(['encoded'], { type: 'image/webp' })
     const close = vi.fn()
     const drawImage = vi.fn()
     const bitmap = { width: 2800, height: 1400, close }
@@ -27,13 +27,13 @@ describe('optimizeUploadedJpeg', () => {
     vi.stubGlobal('createImageBitmap', decode)
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ drawImage }), toBlob: encode }) })
 
-    const result = await optimizeUploadedJpeg(original, '.jpg')
+    const result = await optimizeUploadedThumbnail(original, '.jpg')
 
     expect(decode).toHaveBeenCalledWith(original, { imageOrientation: 'from-image' })
-    expect(drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 1600, 800)
-    expect(encode).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.82)
+    expect(drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 1200, 600)
+    expect(encode).toHaveBeenCalledWith(expect.any(Function), 'image/webp', 0.85)
     expect(close).toHaveBeenCalledOnce()
-    expect(result).toMatchObject({ name: original.name, type: blob.type, size: blob.size, lastModified: 42 })
+    expect(result).toMatchObject({ name: 'photo.webp', type: blob.type, size: blob.size, lastModified: 42 })
   })
 
   it('skips the decoder for a compressed 48-megapixel JPEG', async () => {
@@ -41,7 +41,7 @@ describe('optimizeUploadedJpeg', () => {
     const decode = vi.fn()
     vi.stubGlobal('createImageBitmap', decode)
 
-    expect(await optimizeUploadedJpeg(original, '.jpg')).toBe(original)
+    expect(await optimizeUploadedThumbnail(original, '.jpg')).toBe(original)
     expect(decode).not.toHaveBeenCalled()
   })
 
@@ -50,7 +50,20 @@ describe('optimizeUploadedJpeg', () => {
     const decode = vi.fn()
     vi.stubGlobal('createImageBitmap', decode)
 
-    expect(await optimizeUploadedJpeg(original, '.jpg')).toBe(original)
+    expect(await optimizeUploadedThumbnail(original, '.jpg')).toBe(original)
     expect(decode).not.toHaveBeenCalled()
+  })
+
+  it('keeps the source when the browser falls back to PNG encoding', async () => {
+    const original = jpegFile(2800, 1400)
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 2800, height: 1400, close: vi.fn() }))
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        getContext: () => ({ drawImage: vi.fn() }),
+        toBlob: (callback: (result: Blob) => void) => callback(new Blob(['fallback'], { type: 'image/png' })),
+      }),
+    })
+
+    expect(await optimizeUploadedThumbnail(original, '.jpg')).toBe(original)
   })
 })
