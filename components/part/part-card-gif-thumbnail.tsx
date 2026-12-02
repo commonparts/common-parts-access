@@ -156,7 +156,7 @@ export function PartCardGifThumbnail({ src, alt, sizes, className }: PartCardGif
             // An image that never loads never draws a frame: show the placeholder.
             if (stillFrame !== "drawn") setStillFrame("failed")
           }}
-          className={cn("object-cover", showAnimation ? "opacity-100" : "opacity-0")}
+          className={cn("object-contain", showAnimation ? "opacity-100" : "opacity-0")}
         />
       )}
       {/* Transparent until the frame is drawn, so it can always sit on top. */}
@@ -164,7 +164,7 @@ export function PartCardGifThumbnail({ src, alt, sizes, className }: PartCardGif
         ref={canvasRef}
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-0 h-full w-full object-cover",
+          "pointer-events-none absolute inset-0 h-full w-full object-contain",
           showAnimation && "opacity-0",
         )}
       />

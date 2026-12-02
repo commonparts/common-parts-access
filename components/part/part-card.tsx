@@ -21,7 +21,6 @@ interface PartCardProps {
   badge?: React.ReactNode
 }
 
-const THUMBNAIL_HOVER_CLASS = "transition-transform duration-200 group-hover:scale-105"
 
 const THUMBNAIL_SIZES = "(max-width: 640px) 100vw, (max-width: 1024px) 75vw, 50vw"
 
@@ -222,7 +221,6 @@ export function PartCard({ part, className, badge }: PartCardProps) {
             src={part.thumbnailUrl}
             alt={part.title}
             sizes={THUMBNAIL_SIZES}
-            className={THUMBNAIL_HOVER_CLASS}
           />
         </div>
       </Link>
