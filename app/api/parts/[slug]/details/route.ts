@@ -1,3 +1,4 @@
+import { storedSourceLicenseSchema } from '@/lib/curation/source-license'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { getSourcePlatformBySlug } from '@/lib/supabase/queries/platforms'
@@ -99,6 +100,7 @@ export async function GET(
           user_id,
           verification_status,
           source_url,
+          source_license_comparison,
           source_platform,
           file_hosting_type,
           original_author,
@@ -259,6 +261,7 @@ export async function GET(
         sourcePlatform: part.source_platform,
         sourcePlatformName: platformData?.name ?? null,
         sourceUrl: part.source_url,
+        sourceLicenseStatus: storedSourceLicenseSchema.safeParse(part.source_license_comparison).data?.status ?? null,
         originalAuthor: part.original_author,
         originalAuthorUrl: part.original_author_url,
         instructions: part.instructions,

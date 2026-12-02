@@ -1,5 +1,7 @@
 'use client'
 
+import { SourceLicenseBadge } from '@/components/part/source-license-badge'
+import type { SourceLicenseStatus } from '@/lib/curation/source-license'
 import * as React from "react"
 import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import Image from "next/image"
@@ -93,6 +95,7 @@ interface PartData {
   viewerHasLiked?: boolean
   tags: string[]
   license: PartLicense | null
+  sourceLicenseStatus?: Exclude<SourceLicenseStatus, 'unsupported' | 'unavailable'> | null
   originType: 'original' | 'curated' | 'manufacturer'
   verificationStatus: 'unverified' | 'author_tested' | 'community_validated' | 'certified'
   fileHostingType: 'hosted' | 'link_out'
@@ -861,6 +864,7 @@ export function PartDetails({ slug, className }: PartDetailsProps) {
                         <Badge variant="outline" size="md">{part.license.shortName}</Badge>
                       </a>
                     </dd>
+                    {part.sourceLicenseStatus && <dd><SourceLicenseBadge status={part.sourceLicenseStatus} /></dd>}
                     {part.license.name !== part.license.shortName && (
                       <dd className="text-caption text-text-secondary">{part.license.name}</dd>
                     )}

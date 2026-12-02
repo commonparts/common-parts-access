@@ -11,7 +11,11 @@ export function isCults3dConfigured(): boolean {
 }
 
 /** Looks up a creation by slug. Missing credentials and upstream failures leave the form manual. */
-export async function queryCults3dCreation<T>(slug: string, fields: string): Promise<T | null> {
+export async function queryCults3dCreation<T>(
+  slug: string,
+  fields: string,
+  onGraphqlErrors?: () => void,
+): Promise<T | null> {
   const username = serverEnv('CULTS3D_USERNAME')
   const apiKey = serverEnv('CULTS3D_API_KEY')
   if (!username || !apiKey) return null
@@ -40,7 +44,10 @@ export async function queryCults3dCreation<T>(slug: string, fields: string): Pro
 
     // Only the requested creation is used. GraphQL can return partial data alongside errors.
     const body = (await response.json()) as { data?: { creation?: T | null }; errors?: unknown[] } | null
-    if (body?.errors?.length) console.error('Cults3D API: GraphQL errors')
+    if (body?.errors?.length) {
+      console.error('Cults3D API: GraphQL errors')
+      onGraphqlErrors?.()
+    }
     return body?.data?.creation ?? null
   } catch {
     console.error('Cults3D API: request failed')

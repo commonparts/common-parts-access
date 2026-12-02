@@ -1,9 +1,11 @@
+import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { ensureUniquePartSlug } from '@/lib/supabase/queries/part'
 import { CURATED_FILE_HOSTING_TYPE } from '@/lib/curation/hosting'
 import { VALIDATION_LIMITS } from '@/lib/utils/constants'
 import { narrowPartRow } from '@/lib/supabase/rows'
 import type { PartDraftColumns } from '@/lib/schemas/drafts'
+import type { TablesInsert } from '@/types/supabase'
 import type { CurationChecklist, CurationCriterionKey, Part } from '@/types/database'
 
 // Full field set the curation tool reads back into a resumed session.
@@ -13,7 +15,7 @@ import type { CurationChecklist, CurationCriterionKey, Part } from '@/types/data
 const CURATION_DRAFT_SELECT = `
   id, name, slug, user_id, description, instructions, status, origin_type,
   category_id, license_id, tags, thumbnail_url, images,
-  source_url, source_platform, original_author, original_author_url,
+  source_url, source_platform, original_author, original_author_url, source_license_comparison,
   verification_status, file_hosting_type,
   material, color, dimensions, print_settings,
   estimated_print_time, estimated_material_usage,
@@ -79,7 +81,7 @@ export async function listCurationDrafts(userId: string): Promise<CurationDraftL
 /** The parts columns read by CURATION_DRAFT_SELECT. */
 type CurationDraftColumns =
   | 'id' | 'name' | 'slug' | 'user_id' | 'description' | 'instructions' | 'status' | 'origin_type'
-  | 'category_id' | 'license_id' | 'tags' | 'thumbnail_url' | 'images'
+  | 'source_license_comparison' | 'category_id' | 'license_id' | 'tags' | 'thumbnail_url' | 'images'
   | 'source_url' | 'source_platform' | 'original_author' | 'original_author_url'
   | 'verification_status' | 'file_hosting_type'
   | 'material' | 'color' | 'dimensions' | 'print_settings'
@@ -130,6 +132,7 @@ export async function getCurationDraft(id: string): Promise<CurationDraft | null
 }
 
 export interface CreateCurationDraftInput {
+  sourceLicenseComparison?: Part['source_license_comparison']
   name: string
   sourceUrl: string
   originalAuthor: string
@@ -145,7 +148,9 @@ export interface CreateCurationDraftInput {
  * at the DB level (curated_requires_source), which is why
  * these three are the creation minimum — everything else arrives via PATCH.
  * The draft is always link_out: a part published elsewhere is referenced,
- * never hosted (#396). Covered by the "Users can manage own parts" RLS policy.
+ * never hosted (#396). The session writes under the owner RLS policy unless
+ * there is a verified comparison. That write uses the service role and sets
+ * the authenticated owner and draft status explicitly.
  */
 export async function createCurationDraft(
   userId: string,
@@ -153,32 +158,34 @@ export async function createCurationDraft(
 ): Promise<{ id: string; slug: string }> {
   const supabase = await createClient()
   const slug = await ensureUniquePartSlug(input.name, supabase)
-
-  const { data, error } = await supabase
-    .from('parts')
-    .insert({
-      name: input.name,
-      slug,
-      user_id: userId,
-      status: 'draft',
-      origin_type: 'curated',
-      source_url: input.sourceUrl,
-      source_platform: input.sourcePlatform ?? null,
-      original_author: input.originalAuthor,
-      original_author_url: input.originalAuthorUrl ?? null,
-      license_id: input.licenseId,
-      file_hosting_type: CURATED_FILE_HOSTING_TYPE,
-      // A fresh draft has confirmed nothing yet: every completeness flag
-      // starts set and is cleared by explicit confirmation in the Flags step.
-      // The column default (false) is for non-curated rows, where the flags
-      // do not apply. needs_legal_review stays false — it is a manual
-      // escalation, not a completeness confirmation.
-      needs_verification: true,
-      needs_print_settings: true,
-      needs_photo: true,
-      needs_instructions: true,
-      needs_category: true,
-    })
+  const row: TablesInsert<'parts'> = {
+    name: input.name,
+    slug,
+    user_id: userId,
+    status: 'draft',
+    origin_type: 'curated',
+    source_url: input.sourceUrl,
+    source_platform: input.sourcePlatform ?? null,
+    original_author: input.originalAuthor,
+    original_author_url: input.originalAuthorUrl ?? null,
+    license_id: input.licenseId,
+    source_license_comparison: input.sourceLicenseComparison,
+    file_hosting_type: CURATED_FILE_HOSTING_TYPE,
+    // A fresh draft has confirmed nothing yet: every completeness flag
+    // starts set and is cleared by explicit confirmation in the Flags step.
+    // The column default (false) is for non-curated rows, where the flags
+    // do not apply. needs_legal_review stays false — it is a manual
+    // escalation, not a completeness confirmation.
+    needs_verification: true,
+    needs_print_settings: true,
+    needs_photo: true,
+    needs_instructions: true,
+    needs_category: true,
+  }
+  const insert = input.sourceLicenseComparison != null
+    ? createAdminClient().from('parts').insert(row)
+    : supabase.from('parts').insert(row)
+  const { data, error } = await insert
     .select('id, slug')
     .single()
 
@@ -193,6 +200,7 @@ export async function createCurationDraft(
 export type CurationDraftPatch = PartDraftColumns & {
   category_id?: string | null
   license_id?: string
+  source_license_comparison?: Part['source_license_comparison']
   source_platform?: string | null
   original_author?: string
   original_author_url?: string | null
@@ -209,9 +217,9 @@ export type CurationDraftPatch = PartDraftColumns & {
 
 /**
  * Applies a partial update to a curated draft and, when productIds is given,
- * syncs part_products to exactly that set. Ownership is enforced by RLS plus
- * the explicit user filter; the update is scoped to curated rows so the
- * endpoint can never mutate a regular upload.
+ * syncs part_products to exactly that set. Only the write carrying a verified
+ * comparison uses the service role. It stays restricted to the authenticated
+ * owner's curated drafts. Product links continue to use the session and RLS.
  */
 export async function updateCurationDraft(
   id: string,
@@ -222,14 +230,18 @@ export async function updateCurationDraft(
   const supabase = await createClient()
 
   if (Object.keys(patch).length > 0) {
-    const { error } = await supabase
-      .from('parts')
+    const writer = patch.source_license_comparison != null ? createAdminClient().from('parts') : supabase.from('parts')
+    const { data, error } = await writer
       .update(patch)
       .eq('id', id)
       .eq('user_id', userId)
       .eq('origin_type', 'curated')
+      .eq('status', 'draft')
+      .select('id')
+      .maybeSingle()
 
     if (error) throw error
+    if (!data) throw new Error('The curated draft is no longer editable')
   }
 
   if (productIds) {

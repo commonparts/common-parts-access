@@ -36,9 +36,12 @@ import { VALIDATION_LIMITS } from '@/lib/utils/constants'
 import { draftFormValues } from '@/lib/publish/hydration'
 import { publishPublication } from '@/lib/actions/publish'
 import type { CurationChecklist } from '@/types/database'
+import { compareSourceLicense, sourceLicenseSchema, storedSourceLicenseSchema, type SourceLicense } from '@/lib/curation/source-license'
+import { isValidHttpUrl } from '@/lib/utils/validation'
 import type { SourceUrlMatch } from '@/lib/supabase/queries/curation'
 
 const SOURCE_CHECK_DEBOUNCE_MS = 500
+const SOURCE_PREFILL_TIMEOUT_MS = 8000
 
 const PREFILLABLE_FIELDS = [
   'sourcePlatform',
@@ -104,7 +107,15 @@ export function ElsewhereTrack({
 
   const [duplicate, setDuplicate] = React.useState<SourceUrlMatch | null>(null)
   const [checkingSource, setCheckingSource] = React.useState(false)
-  const [lastPrefill, setLastPrefill] = React.useState<PrefillValues | null>(null)
+  const [lastPrefill, setLastPrefill] = React.useState<{ url: string; values: PrefillValues } | null>(null)
+  const [licenseLookup, setLicenseLookup] = React.useState<{ url: string; source?: SourceLicense; signature: string | null } | null>(null)
+  const sourceUrl = formData.sourceUrl.trim()
+  const currentLicenseLookup = licenseLookup?.url === sourceUrl ? licenseLookup : null
+  const lookupEnabled = !hydrating && isValidHttpUrl(sourceUrl)
+    && (!draftId || (draftId === initialDraftId && step === PUBLISH_STEPS.ORIGIN && !currentLicenseLookup))
+  const licenseStatus = currentLicenseLookup
+    ? compareSourceLicense(currentLicenseLookup.source, formData.licenseId)
+    : lookupEnabled ? 'checking' : null
 
   const [modelFileCount, setModelFileCount] = React.useState(0)
   // Registered image URLs in canonical order (index 0 is the thumbnail).
@@ -171,6 +182,10 @@ export function ElsewhereTrack({
         const referenced = draft.file_hosting_type === CURATED_FILE_HOSTING_TYPE
         setDraftSlug(draft.slug)
         reset(draftFormValues(draft))
+        const comparison = storedSourceLicenseSchema.safeParse(draft.source_license_comparison)
+        if (comparison.success && comparison.data.url === draft.source_url && comparison.data.selected === draft.license_id) {
+          setLicenseLookup({ url: comparison.data.url, source: comparison.data.source, signature: null })
+        }
         const hydratedChecklist: CurationChecklist = draft.curation_checklist ?? {}
         setModelFileCount(draft.model_file_count ?? 0)
         const hydratedImages: string[] = Array.isArray(draft.images)
@@ -232,8 +247,8 @@ export function ElsewhereTrack({
    * markers can be derived.
    */
   const applyPrefill = React.useCallback(
-    (prefill: PrefillValues) => {
-      setLastPrefill(prefill)
+    (url: string, prefill: PrefillValues) => {
+      setLastPrefill({ url, values: prefill })
       for (const field of PREFILLABLE_FIELDS) {
         const value = prefill[field]
         if (value && !getValues(field).trim()) setValue(field, value)
@@ -248,59 +263,66 @@ export function ElsewhereTrack({
    */
   const prefilledFields = React.useMemo(() => {
     const set = new Set<string>()
-    if (!lastPrefill) return set
+    if (lastPrefill?.url !== sourceUrl) return set
     for (const field of PREFILLABLE_FIELDS) {
-      if (lastPrefill[field] && formData[field] === lastPrefill[field]) set.add(field)
+      if (lastPrefill.values[field] && formData[field] === lastPrefill.values[field]) set.add(field)
     }
     return set
-  }, [lastPrefill, formData])
+  }, [lastPrefill, formData, sourceUrl])
 
-  // Duplicate check + best-effort pre-fill on the source URL while typing (new
-  // sessions only — a resumed draft already owns its URL). Pre-fill failure is
-  // silent by design: the flow never blocks on it.
+  // Reuse the debounced prefill. Resumed drafts fetch only if Origin needs
+  // a license observation and none was saved with the draft.
   React.useEffect(() => {
-    if (draftId || !formData.sourceUrl.trim()) {
+    setCheckingSource(false)
+    if (!draftId) {
       setDuplicate(null)
+      setLicenseLookup(null)
       setLastPrefill(null)
-      // An in-flight check was cancelled by the cleanup below, so its finally
-      // block will not reset the indicator — do it here.
-      setCheckingSource(false)
-      return
     }
+    if (!lookupEnabled) return
 
-    const url = formData.sourceUrl.trim()
-    let cancelled = false
-    const timer = setTimeout(async () => {
-      setCheckingSource(true)
-      try {
-        const [dupRes, prefillRes] = await Promise.all([
-          fetch(`/api/curation/source-check?url=${encodeURIComponent(url)}`),
-          fetch(`/api/curation/prefill?url=${encodeURIComponent(url)}`),
-        ])
-        const dupJson = await dupRes.json().catch(() => ({}))
-        const prefillJson = await prefillRes.json().catch(() => ({}))
-        if (cancelled) return
-        setDuplicate(dupRes.ok ? (dupJson.duplicate ?? null) : null)
-        if (prefillRes.ok && prefillJson.prefill) applyPrefill(prefillJson.prefill)
-      } catch {
-        if (!cancelled) setDuplicate(null)
-      } finally {
-        if (!cancelled) setCheckingSource(false)
+    const controller = new AbortController()
+    const { signal } = controller
+    const query = new URLSearchParams({ url: sourceUrl })
+    const timer = setTimeout(() => {
+      if (!draftId) {
+        setCheckingSource(true)
+        void fetch(`/api/curation/source-check?${query}`, { signal })
+          .then(async (response) => response.ok ? (await response.json()).duplicate ?? null : null)
+          .then((match) => { if (!signal.aborted) setDuplicate(match) })
+          .catch(() => {})
+          .finally(() => { if (!signal.aborted) setCheckingSource(false) })
       }
+      void fetch(`/api/curation/prefill?${query}`, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(SOURCE_PREFILL_TIMEOUT_MS)]),
+      })
+        .then(async (response) => response.ok ? await response.json() : null)
+        .then((result) => {
+          if (signal.aborted) return
+          const source = sourceLicenseSchema.safeParse(result?.prefill?.sourceLicense)
+          setLicenseLookup({ url: sourceUrl, source: source.data, signature: result?.signature ?? null })
+          if (!draftId && result?.prefill) applyPrefill(sourceUrl, result.prefill)
+        })
+        .catch(() => {
+          if (!signal.aborted) setLicenseLookup({ url: sourceUrl, signature: null })
+        })
     }, SOURCE_CHECK_DEBOUNCE_MS)
 
     return () => {
-      cancelled = true
+      controller.abort()
       clearTimeout(timer)
     }
-  }, [formData.sourceUrl, draftId, applyPrefill])
+  }, [sourceUrl, draftId, lookupEnabled, applyPrefill])
 
   const saveStep = async (): Promise<boolean> => {
+    const proof = step === PUBLISH_STEPS.ORIGIN && currentLicenseLookup?.source !== undefined && currentLicenseLookup.signature
+      ? { source: currentLicenseLookup.source, signature: currentLicenseLookup.signature }
+      : undefined
     const result = await form.submit((draft) => {
       setDraftId(draft.id)
       setDraftSlug(draft.slug)
       if (supportsImageImport(formData.sourcePlatform, imageImportPlatforms)) void importImagesFromSource(draft.id)
-    })
+    }, proof)
     if (!result.ok && result.duplicate) setDuplicate(result.duplicate)
     return result.ok
   }
@@ -421,7 +443,7 @@ export function ElsewhereTrack({
     formData.originalAuthor.trim().length > 0 &&
     formData.licenseId.length > 0 &&
     formData.sourcePlatform.length > 0 &&
-    !duplicate
+    !duplicate && licenseStatus !== 'checking'
 
   if (hydrating) {
     return <p className="text-sm text-text-secondary">{flow('loadingDraft')}</p>
@@ -452,7 +474,7 @@ export function ElsewhereTrack({
       {step === PUBLISH_STEPS.ORIGIN && (
         <div className="space-y-md">
           <ElsewhereOriginStep form={form} draftId={draftId} duplicate={duplicate}
-            checkingSource={checkingSource} prefilledFields={prefilledFields}>
+            checkingSource={checkingSource} licenseStatus={licenseStatus} prefilledFields={prefilledFields}>
             <RejectionRecorder
               reason={rejectReason}
               onReasonChange={setRejectReason}
