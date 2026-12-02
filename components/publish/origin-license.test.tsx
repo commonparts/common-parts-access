@@ -9,6 +9,7 @@ import { ElsewhereOriginStep } from './elsewhere-origin-step'
 import { usePartUploadFormState, type PartUploadFormState } from '@/hooks/use-part-upload-form-state'
 import { EMPTY_PUBLISH_FORM, type PublishFormContext } from '@/lib/publish/form'
 import { PUBLISH_STEPS } from '@/lib/publish/steps'
+import { compareSourceLicense, type SourceLicense } from '@/lib/curation/source-license'
 import en from '@/messages/en.json'
 
 const save = vi.hoisted(() => vi.fn())
@@ -30,7 +31,13 @@ let resolveLicenses: (response: Response) => void
 let platformResponse: Promise<Response>
 
 /** Exercises the real form hook and selects while catalog requests are pending. */
-function Harness({ track, visible = true }: { track: PublishFormContext['track']; visible?: boolean }) {
+interface HarnessProps {
+  track: PublishFormContext['track']
+  visible?: boolean
+  source?: SourceLicense
+}
+
+function Harness({ track, visible = true, source }: HarnessProps) {
   const form = usePartUploadFormState({ track, step: PUBLISH_STEPS.ORIGIN, draftId: null,
     preselectFirstLicense: track === 'original' })
   capture(form)
@@ -38,13 +45,14 @@ function Harness({ track, visible = true }: { track: PublishFormContext['track']
   return track === 'original'
     ? <OriginalOriginStep form={form} draftId={null} attestedAt={null} />
     : <ElsewhereOriginStep form={form} draftId={null} duplicate={null}
-        checkingSource={false} prefilledFields={new Set()} />
+        checkingSource={false} prefilledFields={new Set()}
+        licenseStatus={source === undefined ? null : compareSourceLicense(source, form.formData.licenseId)} />
 }
 
-async function render(track: PublishFormContext['track'], visible = true) {
+async function render(track: PublishFormContext['track'], visible = true, source?: SourceLicense) {
   await act(async () => {
     root.render(<NextIntlClientProvider locale="en" messages={en}>
-      <Harness track={track} visible={visible} />
+      <Harness track={track} visible={visible} source={source} />
     </NextIntlClientProvider>)
   })
 }
@@ -127,6 +135,27 @@ describe('license selection with asynchronous options', () => {
     await loadLicenses()
     expect(form().getValues('licenseId')).toBe('')
     expect(select().value).toBe('')
+  })
+
+  it('rechecks an unsupported source license locally when a license is selected', async () => {
+    vi.useFakeTimers()
+    try {
+      await render('elsewhere', true, 'unsupported')
+      await loadLicenses()
+      const status = container.querySelector('[role="status"]')!
+      const fetchCalls = vi.mocked(fetch).mock.calls.length
+      expect(status.textContent).toContain(en.SourceLicense.unsupported)
+      await act(async () => {
+        select().value = secondId
+        select().dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      expect(status.textContent).toContain(en.SourceLicense.checking)
+      await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+      expect(status.textContent).toContain(en.SourceLicense.mismatch)
+      expect(fetch).toHaveBeenCalledTimes(fetchCalls)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it.each(['reset', 'prefill'] as const)('shows the %s source platform when options arrive later', async (method) => {

@@ -13,7 +13,7 @@ import type { CurationChecklist, CurationCriterionKey, Part } from '@/types/data
 const CURATION_DRAFT_SELECT = `
   id, name, slug, user_id, description, instructions, status, origin_type,
   category_id, license_id, tags, thumbnail_url, images,
-  source_url, source_platform, original_author, original_author_url,
+  source_url, source_platform, original_author, original_author_url, source_license_comparison,
   verification_status, file_hosting_type,
   material, color, dimensions, print_settings,
   estimated_print_time, estimated_material_usage,
@@ -79,7 +79,7 @@ export async function listCurationDrafts(userId: string): Promise<CurationDraftL
 /** The parts columns read by CURATION_DRAFT_SELECT. */
 type CurationDraftColumns =
   | 'id' | 'name' | 'slug' | 'user_id' | 'description' | 'instructions' | 'status' | 'origin_type'
-  | 'category_id' | 'license_id' | 'tags' | 'thumbnail_url' | 'images'
+  | 'source_license_comparison' | 'category_id' | 'license_id' | 'tags' | 'thumbnail_url' | 'images'
   | 'source_url' | 'source_platform' | 'original_author' | 'original_author_url'
   | 'verification_status' | 'file_hosting_type'
   | 'material' | 'color' | 'dimensions' | 'print_settings'
@@ -130,6 +130,7 @@ export async function getCurationDraft(id: string): Promise<CurationDraft | null
 }
 
 export interface CreateCurationDraftInput {
+  sourceLicenseComparison?: Part['source_license_comparison']
   name: string
   sourceUrl: string
   originalAuthor: string
@@ -167,6 +168,7 @@ export async function createCurationDraft(
       original_author: input.originalAuthor,
       original_author_url: input.originalAuthorUrl ?? null,
       license_id: input.licenseId,
+      source_license_comparison: input.sourceLicenseComparison,
       file_hosting_type: CURATED_FILE_HOSTING_TYPE,
       // A fresh draft has confirmed nothing yet: every completeness flag
       // starts set and is cleared by explicit confirmation in the Flags step.
@@ -193,6 +195,7 @@ export async function createCurationDraft(
 export type CurationDraftPatch = PartDraftColumns & {
   category_id?: string | null
   license_id?: string
+  source_license_comparison?: Part['source_license_comparison']
   source_platform?: string | null
   original_author?: string
   original_author_url?: string | null

@@ -38,6 +38,8 @@ The dedicated Checklist and Flags steps were dissolved in issue #302: the criter
 
 Pasting a source URL pre-fills what can be extracted, so curation starts from a filled form instead of a blank one (Flow P3 §4.3 step 2). Pre-fill is **best-effort and never blocks**: any failure falls back silently to manual entry, and every pre-filled field is marked with a "Pre-filled" badge that clears the moment the curator edits it (values are only ever written to empty fields, never over manual input).
 
+The Origin license badge compares the selected license with the source observation from this same prefill response (#579). Manual changes require no further source requests. A match is green, a discrepancy is orange, and a source without a verifiable license is gray. An unsupported license is identified before a selection, then appears as a discrepancy once a license is chosen. The manual license criterion remains independent. The server verifies the prefill observation using `SUPABASE_SECRET_KEY` and saves the comparison with the draft. The published Attribution card displays the saved status.
+
 - **Platform detection** works for every seeded platform: the URL host is matched (www-insensitive) against `source_platforms.base_url`.
 - **Author, declared license and content** are extracted for **Printables**, **Thingiverse** and **Cults3D**, server-side. Other platforms get platform detection only.
 - **Printables**, via the platform's public GraphQL API (`api.printables.com`):

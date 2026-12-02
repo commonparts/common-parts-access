@@ -1,4 +1,11 @@
 {
+  "SourceLicense": {
+    "checking": "Checking…",
+    "match": "Matches the license declared by the source.",
+    "mismatch": "The selected license differs from the one declared by the source.",
+    "missing": "The source did not provide a license. Verification is unavailable.",
+    "unsupported": "The API provides a license that Common Parts does not support."
+  },
   "Metadata": {
     "title": "Common Parts Access — Open platform for digital spare parts",
     "description": "Common Parts Access is an open platform for publishing and accessing digital spare parts, helping extend the life of everyday objects."

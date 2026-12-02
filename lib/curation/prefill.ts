@@ -1,3 +1,4 @@
+import type { SourceLicense } from '@/lib/curation/source-license'
 import { CULTS3D_BASE_URL, isCults3dConfigured, queryCults3dCreation } from '@/lib/curation/cults3d-api'
 import { getActiveSourcePlatforms } from '@/lib/supabase/queries/platforms'
 import { getLicenseBySpdxId } from '@/lib/supabase/queries/licenses'
@@ -28,6 +29,7 @@ export interface CurationPrefill {
   originalAuthorUrl: string | null
   /** The license declared at the source, as a `licenses` row id (#374). */
   licenseId: string | null
+  sourceLicense: SourceLicense
   // Details step — form-ready strings.
   description: string | null
   instructions: string | null
@@ -37,14 +39,10 @@ export interface CurationPrefill {
   estimatedMaterialUsage: string | null
 }
 
-/**
- * The `licenses` row id of a mapped SPDX id, or null when there is no id or
- * no row — the license then stays empty for the curator.
- */
-async function licenseIdForSpdx(spdxId: string | null | undefined): Promise<string | null> {
-  if (!spdxId) return null
-  const license = await getLicenseBySpdxId(spdxId)
-  return license?.id ?? null
+/** Resolves a declared source license using the prefill registry lookup. */
+async function resolveSourceLicense(declared: boolean, spdxId?: string | null): Promise<Pick<CurationPrefill, 'licenseId' | 'sourceLicense'>> {
+  const license = spdxId ? await getLicenseBySpdxId(spdxId) : null
+  return { licenseId: license?.id ?? null, sourceLicense: license?.id ?? (declared ? 'unsupported' : null) }
 }
 
 interface PrintablesPrintData {
@@ -85,9 +83,7 @@ async function extractFromPrintables(url: URL): Promise<Partial<CurationPrefill>
   if (print.user?.handle) result.originalAuthorUrl = `${PRINTABLES_BASE_URL}/@${print.user.handle}`
 
   const abbreviation = print.license?.abbreviation
-  const licenseId = await licenseIdForSpdx(abbreviation ? PRINTABLES_LICENSE_TO_SPDX[abbreviation] : null)
-  if (licenseId) result.licenseId = licenseId
-  return result
+  return { ...result, ...await resolveSourceLicense(Boolean(print.license), abbreviation ? PRINTABLES_LICENSE_TO_SPDX[abbreviation] : null) }
 }
 
 /**
@@ -105,7 +101,7 @@ async function extractFromThingiverse(url: URL): Promise<Partial<CurationPrefill
   const thing = await getThingiverse<ThingiverseThing>(`/things/${thingId}`)
   if (!thing || typeof thing !== 'object') return {}
   const { licenseSpdxId, ...fields } = deriveThingiverseFields(thing)
-  return { ...fields, licenseId: await licenseIdForSpdx(licenseSpdxId) }
+  return { ...fields, ...await resolveSourceLicense(Boolean(thing.license?.trim()), licenseSpdxId) }
 }
 
 interface Cults3dCreation {
@@ -134,7 +130,7 @@ async function extractFromCults3d(url: URL): Promise<Partial<CurationPrefill>> {
       && normalizedHostname(profileUrl) === normalizedHostname(CULTS3D_BASE_URL)
       ? profileUrl
       : null,
-    licenseId: await licenseIdForSpdx(creation.license?.spdxId),
+    ...await resolveSourceLicense(Boolean(creation.license), creation.license?.spdxId),
   }
 }
 
@@ -163,6 +159,7 @@ export async function getPrefillFromSourceUrl(sourceUrl: string): Promise<Curati
     originalAuthor: null,
     originalAuthorUrl: null,
     licenseId: null,
+    sourceLicense: null,
     description: null,
     instructions: null,
     material: null,

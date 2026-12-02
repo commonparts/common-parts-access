@@ -28,6 +28,7 @@ export type Database = {
           verified: boolean | null
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           country?: string | null
           created_at?: string | null
@@ -70,6 +71,7 @@ export type Database = {
           path: string | null
           slug: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -112,6 +114,7 @@ export type Database = {
           collection_id: string
           part_id: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string | null
           collection_id: string
@@ -150,6 +153,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -189,6 +193,7 @@ export type Database = {
           reason: string
           source_url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -229,6 +234,7 @@ export type Database = {
           url: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -278,6 +284,7 @@ export type Database = {
           spdx_id: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           allows_commercial?: boolean
           allows_redistribution?: boolean
@@ -314,6 +321,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string | null
@@ -363,6 +371,7 @@ export type Database = {
           id: string
           part_id: string
         }
+        ComputedFields: never
         Insert: {
           downloaded_at?: string | null
           file_id?: string | null
@@ -405,6 +414,7 @@ export type Database = {
           part_id: string | null
           upload_path: string
         }
+        ComputedFields: never
         Insert: {
           checksum?: string | null
           created_at?: string | null
@@ -446,6 +456,7 @@ export type Database = {
           part_id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           liked_at?: string | null
@@ -484,6 +495,7 @@ export type Database = {
           works_count: number
           works_with_adjustments_count: number
         }
+        ComputedFields: never
         Insert: {
           does_not_work_count?: number
           evidence_level?: string
@@ -529,6 +541,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description: string
@@ -582,6 +595,7 @@ export type Database = {
           id: string
           part_id: string
         }
+        ComputedFields: never
         Insert: {
           clicked_at?: string
           context: string
@@ -610,6 +624,7 @@ export type Database = {
           part_id: string
           viewed_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           part_id: string
@@ -635,7 +650,7 @@ export type Database = {
           category_id: string | null
           color: string | null
           created_at: string | null
-          curation_checklist: Json
+          curation_checklist: NonNullable<Json>
           description: string | null
           dimensions: Json | null
           estimated_material_usage: number | null
@@ -666,6 +681,7 @@ export type Database = {
           part_number: string | null
           print_settings: Json | null
           slug: string
+          source_license_comparison: Json | null
           source_platform: string | null
           source_published_at: string | null
           source_url: string | null
@@ -677,11 +693,12 @@ export type Database = {
           verification_status: string
           view_count: number | null
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           color?: string | null
           created_at?: string | null
-          curation_checklist?: Json
+          curation_checklist?: NonNullable<Json>
           description?: string | null
           dimensions?: Json | null
           estimated_material_usage?: number | null
@@ -712,6 +729,7 @@ export type Database = {
           part_number?: string | null
           print_settings?: Json | null
           slug: string
+          source_license_comparison?: Json | null
           source_platform?: string | null
           source_published_at?: string | null
           source_url?: string | null
@@ -727,7 +745,7 @@ export type Database = {
           category_id?: string | null
           color?: string | null
           created_at?: string | null
-          curation_checklist?: Json
+          curation_checklist?: NonNullable<Json>
           description?: string | null
           dimensions?: Json | null
           estimated_material_usage?: number | null
@@ -758,6 +776,7 @@ export type Database = {
           part_number?: string | null
           print_settings?: Json | null
           slug?: string
+          source_license_comparison?: Json | null
           source_platform?: string | null
           source_published_at?: string | null
           source_url?: string | null
@@ -813,6 +832,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -874,11 +894,12 @@ export type Database = {
           type: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           language?: string | null
-          normalized_value?: string
+          normalized_value?: never
           product_id: string
           region?: string | null
           source?: string
@@ -890,7 +911,7 @@ export type Database = {
           created_at?: string
           id?: string
           language?: string | null
-          normalized_value?: string
+          normalized_value?: never
           product_id?: string
           region?: string | null
           source?: string
@@ -925,6 +946,7 @@ export type Database = {
           slug: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           brand_id?: string | null
           category_id?: string | null
@@ -933,7 +955,7 @@ export type Database = {
           discontinued?: boolean | null
           id?: string
           image_url?: string | null
-          is_listed?: boolean | null
+          is_listed?: never
           name: string
           open_requests_count?: number
           parts_count?: number
@@ -949,7 +971,7 @@ export type Database = {
           discontinued?: boolean | null
           id?: string
           image_url?: string | null
-          is_listed?: boolean | null
+          is_listed?: never
           name?: string
           open_requests_count?: number
           parts_count?: number
@@ -983,11 +1005,12 @@ export type Database = {
           outcome: string
           raw_query: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           locale?: string | null
-          normalized_query?: string
+          normalized_query?: never
           outcome?: string
           raw_query: string
         }
@@ -995,7 +1018,7 @@ export type Database = {
           created_at?: string
           id?: string
           locale?: string | null
-          normalized_query?: string
+          normalized_query?: never
           outcome?: string
           raw_query?: string
         }
@@ -1012,6 +1035,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           base_url: string
@@ -1048,6 +1072,7 @@ export type Database = {
           verified_maker: boolean | null
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -1202,7 +1227,7 @@ export type Database = {
         Args: { token: string; word: string }
         Returns: boolean
       }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       submit_print_report: {
         Args: {

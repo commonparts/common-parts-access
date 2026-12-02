@@ -44,7 +44,7 @@ A spare part record (renamed from `models` in #314).
 | Owner | `user_id` → `user_profiles` (the account that added it); null once that account is deleted (`ON DELETE SET NULL`, #178) |
 | Lifecycle | `status`: `draft` / `published` / `archived` |
 | Origin | `origin_type`: `original` / `curated` / `manufacturer`; `file_hosting_type`: `hosted` / `link_out` (a `curated` part is always `link_out`: check `parts_curated_link_out` and the curation routes — #396, #422) |
-| Attribution | `source_url`, `source_platform`, `source_published_at`, `original_author`, `original_author_url` |
+| Attribution | `source_url`, `source_platform`, `source_published_at`, `original_author`, `original_author_url`, `source_license_comparison` |
 | Licensing | `license_id` → `licenses`: the licence of the part. For a `curated` part, the licence chosen at the source; one licence per part (#374) |
 | Print data | `material`, `color`, `dimensions` (jsonb), `print_settings` (jsonb), `estimated_print_time`, `estimated_material_usage`, `instructions`, `notes` |
 | Media | `thumbnail_url`, `images`: storage references, resolved to public URLs at the API boundary (see Storage references below) |
@@ -52,6 +52,8 @@ A spare part record (renamed from `models` in #314).
 | Counters (trigger-maintained) | `view_count`, `like_count`, `makes_count`. Downloads have no counter on the part: they are rows in `part_downloads` (#373). |
 | Curation | `curation_checklist` (jsonb), `needs_verification`, `needs_print_settings`, `needs_photo`, `needs_instructions`, `needs_category`, `needs_legal_review`, `legal_review_justification` |
 | Upload | `originality_attested`, `originality_attested_at` |
+
+`parts.source_license_comparison` is nullable JSONB containing a source URL, selected license ID, source observation and saved status (`match`, `mismatch` or `missing`). A row trigger clears a comparison whose URL or selected license no longer matches the row (#579).
 
 A `curated` part requires `source_url`, `original_author` and `license_id` (check `curated_requires_source`). `source_license_id` and its foreign key are dropped by `20261013160000_drop_parts_source_license_id.sql`, applied with the release; until then the check accepts either licence column (#374).
 

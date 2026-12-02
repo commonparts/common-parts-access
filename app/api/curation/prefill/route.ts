@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { signSourceLicense } from '@/lib/curation/source-license-proof'
 import { getPrefillFromSourceUrl } from '@/lib/curation/prefill'
 import { parseSearchParams } from '@/lib/api/parse'
 import { sourceUrlQuerySchema } from '@/lib/schemas/curation'
@@ -23,7 +24,8 @@ export async function GET(request: NextRequest) {
     const { url } = query.data
 
     const prefill = await getPrefillFromSourceUrl(url)
-    return NextResponse.json({ prefill })
+    const signature = signSourceLicense(user.id, url, prefill.sourceLicense)
+    return NextResponse.json({ prefill, signature })
   } catch (error) {
     console.error('Curation prefill failed', error)
     return NextResponse.json({ error: t('serverError') }, { status: 500 })
