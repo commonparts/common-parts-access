@@ -387,7 +387,7 @@ export function PartDetails({ slug, className }: PartDetailsProps) {
                 src={allImages[selectedImageIndex]}
                 alt={part.name}
                 fill
-                className="object-cover"
+                className="object-contain"
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 priority
               />
@@ -419,7 +419,7 @@ export function PartDetails({ slug, className }: PartDetailsProps) {
                     alt={t('imageAlt', { name: part.name, index: index + 1 })}
                     width={64}
                     height={64}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain"
                   />
                 </button>
               ))}
