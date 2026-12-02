@@ -95,7 +95,7 @@ interface PartData {
   viewerHasLiked?: boolean
   tags: string[]
   license: PartLicense | null
-  sourceLicenseStatus?: Exclude<SourceLicenseStatus, 'unsupported'> | null
+  sourceLicenseStatus?: Exclude<SourceLicenseStatus, 'unsupported' | 'unavailable'> | null
   originType: 'original' | 'curated' | 'manufacturer'
   verificationStatus: 'unverified' | 'author_tested' | 'community_validated' | 'certified'
   fileHostingType: 'hosted' | 'link_out'

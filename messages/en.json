@@ -4,6 +4,7 @@
     "match": "Matches the license declared by the source.",
     "mismatch": "The selected license differs from the one declared by the source.",
     "missing": "The source did not provide a license. Verification is unavailable.",
+    "unavailable": "Could not verify the source license.",
     "unsupported": "The API provides a license that Common Parts does not support."
   },
   "Metadata": {

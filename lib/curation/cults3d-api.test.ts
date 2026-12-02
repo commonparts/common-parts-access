@@ -51,6 +51,30 @@ describe('Cults3D curation', () => {
     }))
   })
 
+  it('only reports absence after a successful response with no license', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({
+        data: { creation: { creator: { nick: 'Designer' }, license: null } },
+        errors: [{ path: ['creation', 'license'] }],
+      }))
+      .mockResolvedValueOnce(Response.json({ data: { creation: { license: null } } })))
+
+    expect(await getPrefillFromSourceUrl(SOURCE_URL)).not.toHaveProperty('sourceLicense')
+    const partial = await getPrefillFromSourceUrl(SOURCE_URL)
+    expect(partial).not.toHaveProperty('sourceLicense')
+    expect(partial.originalAuthor).toBe('Designer')
+    expect(await getPrefillFromSourceUrl(SOURCE_URL)).toHaveProperty('sourceLicense', null)
+  })
+
+  it('leaves the license unverified when the registry lookup fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+      data: { creation: { license: { spdxId: 'CC-BY-4.0' } } },
+    })))
+    vi.mocked(getLicenseBySpdxId).mockRejectedValueOnce(new Error('Registry unavailable'))
+    expect(await getPrefillFromSourceUrl(SOURCE_URL)).not.toHaveProperty('sourceLicense')
+  })
+
   it('only detects the platform when a credential is missing', async () => {
     vi.stubEnv('CULTS3D_API_KEY', '')
     const fetchMock = vi.fn()

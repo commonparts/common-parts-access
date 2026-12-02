@@ -108,7 +108,7 @@ export function ElsewhereTrack({
   const [duplicate, setDuplicate] = React.useState<SourceUrlMatch | null>(null)
   const [checkingSource, setCheckingSource] = React.useState(false)
   const [lastPrefill, setLastPrefill] = React.useState<{ url: string; values: PrefillValues } | null>(null)
-  const [licenseLookup, setLicenseLookup] = React.useState<{ url: string; source: SourceLicense; signature: string | null } | null>(null)
+  const [licenseLookup, setLicenseLookup] = React.useState<{ url: string; source?: SourceLicense; signature: string | null } | null>(null)
   const sourceUrl = formData.sourceUrl.trim()
   const currentLicenseLookup = licenseLookup?.url === sourceUrl ? licenseLookup : null
   const lookupEnabled = !hydrating && isValidHttpUrl(sourceUrl)
@@ -300,11 +300,11 @@ export function ElsewhereTrack({
         .then((result) => {
           if (signal.aborted) return
           const source = sourceLicenseSchema.safeParse(result?.prefill?.sourceLicense)
-          setLicenseLookup({ url: sourceUrl, source: source.data ?? null, signature: result?.signature ?? null })
+          setLicenseLookup({ url: sourceUrl, source: source.data, signature: result?.signature ?? null })
           if (!draftId && result?.prefill) applyPrefill(sourceUrl, result.prefill)
         })
         .catch(() => {
-          if (!signal.aborted) setLicenseLookup({ url: sourceUrl, source: null, signature: null })
+          if (!signal.aborted) setLicenseLookup({ url: sourceUrl, signature: null })
         })
     }, SOURCE_CHECK_DEBOUNCE_MS)
 
@@ -315,7 +315,7 @@ export function ElsewhereTrack({
   }, [sourceUrl, draftId, lookupEnabled, applyPrefill])
 
   const saveStep = async (): Promise<boolean> => {
-    const proof = step === PUBLISH_STEPS.ORIGIN && currentLicenseLookup?.signature
+    const proof = step === PUBLISH_STEPS.ORIGIN && currentLicenseLookup?.source !== undefined && currentLicenseLookup.signature
       ? { source: currentLicenseLookup.source, signature: currentLicenseLookup.signature }
       : undefined
     const result = await form.submit((draft) => {

@@ -29,7 +29,8 @@ export interface CurationPrefill {
   originalAuthorUrl: string | null
   /** The license declared at the source, as a `licenses` row id (#374). */
   licenseId: string | null
-  sourceLicense: SourceLicense
+  /** Omitted when extraction failed or the platform has no configured extractor. */
+  sourceLicense?: SourceLicense
   // Details step — form-ready strings.
   description: string | null
   instructions: string | null
@@ -66,9 +67,11 @@ async function extractFromPrintables(url: URL): Promise<Partial<CurationPrefill>
   const printId = parsePrintablesModelId(url)
   if (!printId) return {}
 
+  let licenseVerifiable = true
   const data = await queryPrintables<PrintablesPrintData>(
     'query($id: ID!) { print(id: $id) { user { publicUsername handle } license { abbreviation } summary description printDuration weight materials { name } layerHeights } }',
     { id: printId },
+    () => { licenseVerifiable = false },
   )
   const print = data?.print
   if (!print) return {}
@@ -82,6 +85,7 @@ async function extractFromPrintables(url: URL): Promise<Partial<CurationPrefill>
   if (print.user?.publicUsername) result.originalAuthor = print.user.publicUsername
   if (print.user?.handle) result.originalAuthorUrl = `${PRINTABLES_BASE_URL}/@${print.user.handle}`
 
+  if (!licenseVerifiable || print.license === undefined) return result
   const abbreviation = print.license?.abbreviation
   return { ...result, ...await resolveSourceLicense(Boolean(print.license), abbreviation ? PRINTABLES_LICENSE_TO_SPDX[abbreviation] : null) }
 }
@@ -99,8 +103,9 @@ async function extractFromThingiverse(url: URL): Promise<Partial<CurationPrefill
   if (!thingId) return {}
 
   const thing = await getThingiverse<ThingiverseThing>(`/things/${thingId}`)
-  if (!thing || typeof thing !== 'object') return {}
+  if (!thing || typeof thing !== 'object' || Array.isArray(thing)) return {}
   const { licenseSpdxId, ...fields } = deriveThingiverseFields(thing)
+  if (thing.license === undefined && !('id' in thing)) return fields
   return { ...fields, ...await resolveSourceLicense(Boolean(thing.license?.trim()), licenseSpdxId) }
 }
 
@@ -116,9 +121,11 @@ async function extractFromCults3d(url: URL): Promise<Partial<CurationPrefill>> {
   const slug = parseCults3dModelSlug(url)
   if (!slug) return {}
 
+  let licenseVerifiable = true
   const creation = await queryCults3dCreation<Cults3dCreation>(
     slug,
     'creator { nick shortUrl } license { spdxId } description',
+    () => { licenseVerifiable = false },
   )
   if (!creation) return {}
 
@@ -130,7 +137,7 @@ async function extractFromCults3d(url: URL): Promise<Partial<CurationPrefill>> {
       && normalizedHostname(profileUrl) === normalizedHostname(CULTS3D_BASE_URL)
       ? profileUrl
       : null,
-    ...await resolveSourceLicense(Boolean(creation.license), creation.license?.spdxId),
+    ...(licenseVerifiable && creation.license !== undefined && await resolveSourceLicense(Boolean(creation.license), creation.license?.spdxId)),
   }
 }
 
@@ -151,7 +158,7 @@ const EXTRACTORS: Record<string, (url: URL) => Promise<Partial<CurationPrefill>>
  * the platform (URL host matched against source_platforms.base_url) and,
  * where an extractor exists, the author, declared license and print
  * metadata. Extraction failure never blocks the flow — partial results
- * come back as-is and missing fields stay null (Flow P3 §4.4).
+ * come back as-is. An unverified source license is omitted (Flow P3 §4.4).
  */
 export async function getPrefillFromSourceUrl(sourceUrl: string): Promise<CurationPrefill> {
   const prefill: CurationPrefill = {
@@ -159,7 +166,6 @@ export async function getPrefillFromSourceUrl(sourceUrl: string): Promise<Curati
     originalAuthor: null,
     originalAuthorUrl: null,
     licenseId: null,
-    sourceLicense: null,
     description: null,
     instructions: null,
     material: null,

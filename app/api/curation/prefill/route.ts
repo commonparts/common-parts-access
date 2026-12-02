@@ -24,7 +24,9 @@ export async function GET(request: NextRequest) {
     const { url } = query.data
 
     const prefill = await getPrefillFromSourceUrl(url)
-    const signature = signSourceLicense(user.id, url, prefill.sourceLicense)
+    const signature = prefill.sourceLicense === undefined
+      ? null
+      : signSourceLicense(user.id, url, prefill.sourceLicense)
     return NextResponse.json({ prefill, signature })
   } catch (error) {
     console.error('Curation prefill failed', error)

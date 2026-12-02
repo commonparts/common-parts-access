@@ -288,10 +288,10 @@ async function updateElsewhere(submission: Extract<Submission, { operation: 'upd
       const proof = submission.sourceLicenseProof
       const verified = proof ? verifiedSourceLicense(userId, draft.source_url, proof) : undefined
       const stored = storedSourceLicenseSchema.safeParse(draft.source_license_comparison)
-      const source = verified !== undefined ? verified
-        : stored.success && stored.data.url === draft.source_url && stored.data.selected === draft.license_id
-          ? stored.data.source : undefined
-      if (source !== undefined) {
+      const previous = stored.success && stored.data.url === draft.source_url && stored.data.selected === draft.license_id
+        ? stored.data : undefined
+      const source = verified !== undefined ? verified : previous?.source
+      if (source !== undefined && (previous?.source !== source || previous.selected !== licenseId)) {
         patch.source_license_comparison = sourceLicenseComparison(draft.source_url, licenseId, source)
       }
     }
