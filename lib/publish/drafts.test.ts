@@ -14,6 +14,7 @@ const elsewhere = (id: string, updatedAt: string | null) => ({
   name: `Elsewhere ${id}`,
   slug: `elsewhere-${id}`,
   source_url: `https://www.printables.com/model/${id}`,
+  source_platform_name: 'Printables',
   updated_at: updatedAt,
 })
 
@@ -53,8 +54,10 @@ describe('mergeDraftLists', () => {
     )
     expect(first.thumbnailUrl).toBe('https://example.test/a.png')
     expect(first.sourceUrl).toBeNull()
+    expect(first.sourcePlatformName).toBeNull()
     expect(second.sourceUrl).toBe('https://www.printables.com/model/b')
     expect(second.thumbnailUrl).toBeNull()
+    expect(second.sourcePlatformName).toBe('Printables')
   })
 
   // Both list endpoints select an explicit column set, but the optional ones
@@ -65,7 +68,7 @@ describe('mergeDraftLists', () => {
       [{ id: 'b', name: 'B', slug: 'b' }],
     )
     expect(fromOriginal).toMatchObject({ updatedAt: null, thumbnailUrl: null, sourceUrl: null })
-    expect(fromElsewhere).toMatchObject({ updatedAt: null, thumbnailUrl: null, sourceUrl: null })
+    expect(fromElsewhere).toMatchObject({ updatedAt: null, thumbnailUrl: null, sourceUrl: null, sourcePlatformName: null })
   })
 
   it('keeps every row from both lists', () => {

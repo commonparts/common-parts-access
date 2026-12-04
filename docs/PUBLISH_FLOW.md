@@ -33,7 +33,7 @@ On the part page, a part from the elsewhere track credits its designer first (#3
 - **Route:** `/publish`, under the `(dashboard)` route group, in `PROTECTED_ROUTE_PREFIXES`.
 - **`/upload` and `/curation` are removed, not redirected.** No permanent redirect was introduced — one that is never removed becomes a second route to the same feature and a source of drift. Inbound links we do not control 404; every link we do control was corrected in #303.
 - The **Publish a part** button (hero, navbar, mobile menu, footer, profile menu) targets `/publish`.
-- The landing state shows the contributor's open drafts — merged from `GET /api/upload/drafts` and `GET /api/curation/drafts` client-side (`lib/publish/drafts.ts`), most-recently-touched first, each row badged with its track — plus the orientation question.
+- The landing state shows the contributor's open drafts — merged from `GET /api/upload/drafts` and `GET /api/curation/drafts` client-side (`lib/publish/drafts.ts`), most-recently-touched first, each row badged with its track and its source platform when available — plus the orientation question.
 
 **Orientation question** (`lib/publish/tracks.ts`) — the only conscious branching decision in the flow:
 

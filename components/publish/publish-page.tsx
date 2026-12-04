@@ -145,9 +145,12 @@ export function PublishPage({ imageImportPlatforms }: PublishPageProps) {
               <div className="space-y-sm">
                 {drafts.map((draft) => (
                   <Card key={draft.id}>
-                    <CardHeader className="flex flex-row items-center justify-between gap-sm space-y-0">
-                      <CardTitle className="text-base">{draft.name}</CardTitle>
-                      <Badge variant="outline">{tracks(`${draft.track}.badge`)}</Badge>
+                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2xs space-y-0">
+                      <CardTitle className="min-w-0 wrap-break-word text-base">{draft.name}</CardTitle>
+                      <div className="flex flex-wrap items-center gap-2xs">
+                        <Badge variant="outline">{tracks(`${draft.track}.badge`)}</Badge>
+                        {draft.sourcePlatformName && <Badge>{draft.sourcePlatformName}</Badge>}
+                      </div>
                     </CardHeader>
                     <CardContent className="flex items-center justify-between gap-sm">
                       <div className="flex min-w-0 items-center gap-sm">

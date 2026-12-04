@@ -56,7 +56,7 @@ export async function findPartBySourceUrl(sourceUrl: string): Promise<SourceUrlM
 export type CurationDraftListItem = Pick<
   Part,
   'id' | 'name' | 'slug' | 'source_url' | 'curation_checklist' | 'updated_at'
->
+> & { source_platform_name: string | null }
 
 /**
  * Lists the caller's curated drafts, most recently touched first, so an
@@ -67,7 +67,7 @@ export async function listCurationDrafts(userId: string): Promise<CurationDraftL
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('parts')
-    .select('id, name, slug, source_url, curation_checklist, updated_at')
+    .select('id, name, slug, source_url, curation_checklist, updated_at, source_platforms(name)')
     .eq('user_id', userId)
     .eq('origin_type', 'curated')
     .eq('status', 'draft')
@@ -75,7 +75,10 @@ export async function listCurationDrafts(userId: string): Promise<CurationDraftL
     .limit(DRAFTS_LIST_LIMIT)
 
   if (error) throw error
-  return (data ?? []).map(narrowPartRow)
+  return (data ?? []).map(({ source_platforms, ...draft }) => ({
+    ...narrowPartRow(draft),
+    source_platform_name: source_platforms?.name ?? null,
+  }))
 }
 
 /** The parts columns read by CURATION_DRAFT_SELECT. */
