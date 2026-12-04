@@ -1143,6 +1143,7 @@
     "saveFailed": "Impossible d’enregistrer les modifications. Veuillez réessayer."
   },
   "PublishPage": {
+    "otherPlatform": "Autre",
     "title": "Publier une pièce",
     "description": "Ajoutez une pièce détachée au Common Parts Index. Votre progression est enregistrée à chaque étape : vous pouvez vous arrêter et revenir.",
     "loadFailed": "Vos brouillons n’ont pas pu être chargés. Veuillez réessayer.",
