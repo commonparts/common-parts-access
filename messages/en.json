@@ -1143,6 +1143,7 @@
     "saveFailed": "The changes could not be saved. Please try again."
   },
   "PublishPage": {
+    "otherPlatform": "Other",
     "title": "Publish a part",
     "description": "Add a spare part to the Common Parts Index. Your progress is saved at every step, so you can stop and come back.",
     "loadFailed": "Your drafts could not be loaded. Please try again.",

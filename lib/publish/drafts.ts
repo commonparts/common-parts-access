@@ -24,6 +24,7 @@ export interface CurationDraftRow {
   id: string
   name: string
   slug: string
+  source_platform?: string | null
   source_platform_name?: string | null
   source_url?: string | null
   updated_at?: string | null
@@ -39,6 +40,7 @@ export interface PublishDraft {
   thumbnailUrl: string | null
   /** Where the part is published, for a draft on the elsewhere track. */
   sourceUrl: string | null
+  sourcePlatform: string | null
   sourcePlatformName: string | null
 }
 
@@ -62,6 +64,7 @@ export function mergeDraftLists(
       updatedAt: draft.updated_at ?? null,
       thumbnailUrl: draft.thumbnail_url ?? null,
       sourceUrl: null,
+      sourcePlatform: null,
       sourcePlatformName: null,
     })),
     ...elsewhereDrafts.map((draft) => ({
@@ -72,6 +75,7 @@ export function mergeDraftLists(
       updatedAt: draft.updated_at ?? null,
       thumbnailUrl: null,
       sourceUrl: draft.source_url ?? null,
+      sourcePlatform: draft.source_platform ?? null,
       sourcePlatformName: draft.source_platform_name ?? null,
     })),
   ]

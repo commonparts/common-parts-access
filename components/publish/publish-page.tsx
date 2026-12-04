@@ -149,7 +149,9 @@ export function PublishPage({ imageImportPlatforms }: PublishPageProps) {
                       <CardTitle className="min-w-0 wrap-break-word text-base">{draft.name}</CardTitle>
                       <div className="flex flex-wrap items-center gap-2xs">
                         <Badge variant="outline">{tracks(`${draft.track}.badge`)}</Badge>
-                        {draft.sourcePlatformName && <Badge>{draft.sourcePlatformName}</Badge>}
+                        {draft.sourcePlatformName && (
+                          <Badge>{draft.sourcePlatform === 'other' ? t('otherPlatform') : draft.sourcePlatformName}</Badge>
+                        )}
                       </div>
                     </CardHeader>
                     <CardContent className="flex items-center justify-between gap-sm">

@@ -55,7 +55,7 @@ export async function findPartBySourceUrl(sourceUrl: string): Promise<SourceUrlM
 
 export type CurationDraftListItem = Pick<
   Part,
-  'id' | 'name' | 'slug' | 'source_url' | 'curation_checklist' | 'updated_at'
+  'id' | 'name' | 'slug' | 'source_url' | 'source_platform' | 'curation_checklist' | 'updated_at'
 > & { source_platform_name: string | null }
 
 /**
@@ -67,7 +67,7 @@ export async function listCurationDrafts(userId: string): Promise<CurationDraftL
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('parts')
-    .select('id, name, slug, source_url, curation_checklist, updated_at, source_platforms(name)')
+    .select('id, name, slug, source_url, source_platform, curation_checklist, updated_at, source_platforms(name)')
     .eq('user_id', userId)
     .eq('origin_type', 'curated')
     .eq('status', 'draft')
