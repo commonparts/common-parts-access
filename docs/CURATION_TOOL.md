@@ -38,6 +38,8 @@ The dedicated Checklist and Flags steps were dissolved in issue #302: the criter
 
 Pasting a source URL pre-fills what can be extracted, so curation starts from a filled form instead of a blank one (Flow P3 §4.3 step 2). Pre-fill is **best-effort**. A failed request leaves manual entry available, and every pre-filled field is marked with a "Pre-filled" badge that clears the moment the curator edits it (values are only ever written to empty fields, never over manual input).
 
+The form stops waiting for pre-fill after eight seconds and allows the curator to continue with the required fields entered manually. Printables and Cults3D can return partial results. A GraphQL error on an unrelated field leaves the source license observation available. Errors on the license, on its parent, or without a usable path leave the license unverified.
+
 The Origin license badge compares the selected license with the source observation from this same prefill response (#579). Manual changes require no further source requests. A match is green, a discrepancy is orange, and a source that returns no license is gray. A failed or unavailable lookup shows a separate gray message and can be retried when the draft is reopened. An unsupported license is identified before a selection, then appears as a discrepancy once a license is chosen. The manual license criterion remains independent. The server verifies the prefill observation using `SUPABASE_SECRET_KEY` and saves the comparison with the draft. The published Attribution card displays the saved status.
 
 - **Platform detection** works for every seeded platform: the URL host is matched (www-insensitive) against `source_platforms.base_url`.
