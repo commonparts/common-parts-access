@@ -14,7 +14,7 @@ export function isCults3dConfigured(): boolean {
 export async function queryCults3dCreation<T>(
   slug: string,
   fields: string,
-  onGraphqlErrors?: () => void,
+  onGraphqlErrors?: (errors: readonly unknown[]) => void,
 ): Promise<T | null> {
   const username = serverEnv('CULTS3D_USERNAME')
   const apiKey = serverEnv('CULTS3D_API_KEY')
@@ -46,7 +46,7 @@ export async function queryCults3dCreation<T>(
     const body = (await response.json()) as { data?: { creation?: T | null }; errors?: unknown[] } | null
     if (body?.errors?.length) {
       console.error('Cults3D API: GraphQL errors')
-      onGraphqlErrors?.()
+      onGraphqlErrors?.(body.errors)
     }
     return body?.data?.creation ?? null
   } catch {

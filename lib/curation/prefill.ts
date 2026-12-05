@@ -46,6 +46,15 @@ async function resolveSourceLicense(declared: boolean, spdxId?: string | null): 
   return { licenseId: license?.id ?? null, sourceLicense: license?.id ?? (declared ? 'unsupported' : null) }
 }
 
+/** Treats errors without a usable path as potentially affecting the license. */
+function hasSourceLicenseError(errors: readonly unknown[], rootField: string): boolean {
+  return errors.some((error) => {
+    const path = error && typeof error === 'object' && 'path' in error ? error.path : undefined
+    if (!Array.isArray(path) || typeof path[0] !== 'string') return true
+    return path[0] === rootField && (typeof path[1] !== 'string' || path[1] === 'license')
+  })
+}
+
 interface PrintablesPrintData {
   print?:
     | (PrintablesPrintDetails & {
@@ -71,7 +80,7 @@ async function extractFromPrintables(url: URL): Promise<Partial<CurationPrefill>
   const data = await queryPrintables<PrintablesPrintData>(
     'query($id: ID!) { print(id: $id) { user { publicUsername handle } license { abbreviation } summary description printDuration weight materials { name } layerHeights } }',
     { id: printId },
-    () => { licenseVerifiable = false },
+    (errors) => { licenseVerifiable = !hasSourceLicenseError(errors, 'print') },
   )
   const print = data?.print
   if (!print) return {}
@@ -125,7 +134,7 @@ async function extractFromCults3d(url: URL): Promise<Partial<CurationPrefill>> {
   const creation = await queryCults3dCreation<Cults3dCreation>(
     slug,
     'creator { nick shortUrl } license { spdxId } description',
-    () => { licenseVerifiable = false },
+    (errors) => { licenseVerifiable = !hasSourceLicenseError(errors, 'creation') },
   )
   if (!creation) return {}
 

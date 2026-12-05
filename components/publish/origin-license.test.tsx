@@ -6,6 +6,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { OriginalOriginStep } from './original-origin-step'
 import { ElsewhereOriginStep } from './elsewhere-origin-step'
+import { ElsewhereTrack } from './elsewhere-track'
 import { usePartUploadFormState, type PartUploadFormState } from '@/hooks/use-part-upload-form-state'
 import { EMPTY_PUBLISH_FORM, type PublishFormContext } from '@/lib/publish/form'
 import { PUBLISH_STEPS } from '@/lib/publish/steps'
@@ -14,7 +15,10 @@ import en from '@/messages/en.json'
 
 const save = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/actions/publish', () => ({ savePublication: save }))
-vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn() }))
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }),
+}))
+vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({}), Link: () => null }))
 
 const firstId = '11111111-1111-4111-8111-111111111111'
 const secondId = '22222222-2222-4222-8222-222222222222'
@@ -135,6 +139,64 @@ describe('license selection with asynchronous options', () => {
     await loadLicenses()
     expect(form().getValues('licenseId')).toBe('')
     expect(select().value).toBe('')
+  })
+
+  it('creates a draft after prefill times out without AbortSignal.any or AbortSignal.timeout', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('AbortSignal', class {})
+    const fetchMock = vi.mocked(fetch)
+    const catalogFetch = fetchMock.getMockImplementation()!
+    let prefillSignal: AbortSignal | undefined
+    let finishPrefill!: (response: Response) => void
+    const prefillResponse = new Promise<Response>((resolve) => { finishPrefill = resolve })
+    fetchMock.mockImplementation((url, options) => {
+      if (typeof url === 'string' && url.startsWith('/api/curation/prefill?')) {
+        prefillSignal = options?.signal ?? undefined
+        return prefillResponse
+      }
+      return catalogFetch(url, options)
+    })
+    platformResponse = Promise.resolve(Response.json({ platforms: [{ slug: 'printables', name: 'Printables' }] }))
+    const sourceUrl = 'https://www.printables.com/model/123'
+    const setInputValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    try {
+      await act(async () => {
+        root.render(<NextIntlClientProvider locale="en" messages={en}>
+          <ElsewhereTrack draftId={null} onExit={vi.fn()} imageImportPlatforms={[]} />
+        </NextIntlClientProvider>)
+      })
+      await loadLicenses()
+      await act(async () => {
+        for (const [id, value] of [['source-url', sourceUrl], ['title', 'Hinge'], ['author', 'Designer']]) {
+          const input = container.querySelector<HTMLInputElement>(`#elsewhere-${id}`)!
+          setInputValue?.call(input, value)
+          input.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+        const platform = container.querySelector<HTMLSelectElement>('#elsewhere-platform')!
+        platform.value = 'printables'
+        platform.dispatchEvent(new Event('change', { bubbles: true }))
+        select().value = firstId
+        select().dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      const continueButton = [...container.querySelectorAll('button')]
+        .find((button) => button.textContent === en.PublishFlow.createAndContinue)!
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+      expect(prefillSignal?.aborted).toBe(false)
+      expect(continueButton.disabled).toBe(true)
+      await act(async () => { await vi.advanceTimersByTimeAsync(8000) })
+      expect(prefillSignal?.aborted).toBe(true)
+      expect(continueButton.disabled).toBe(false)
+      await act(async () => { finishPrefill(Response.json({ prefill: { sourceLicense: firstId }, signature: 'late' })) })
+      expect(container.querySelector('[role="status"]')?.textContent).toBe(en.SourceLicense.unavailable)
+
+      await act(async () => { continueButton.click() })
+      expect(save).toHaveBeenCalledWith({ operation: 'createElsewhere', fields: expect.objectContaining({
+        title: 'Hinge', sourceUrl, sourcePlatform: 'printables', originalAuthor: 'Designer', licenseId: firstId,
+      }) })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('rechecks an unsupported source license locally when a license is selected', async () => {

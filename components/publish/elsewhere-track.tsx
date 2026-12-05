@@ -283,7 +283,11 @@ export function ElsewhereTrack({
 
     const controller = new AbortController()
     const { signal } = controller
+    const prefillController = new AbortController()
+    const prefillSignal = prefillController.signal
+    const markLicenseUnavailable = () => setLicenseLookup({ url: sourceUrl, signature: null })
     const query = new URLSearchParams({ url: sourceUrl })
+    let prefillTimer: ReturnType<typeof setTimeout> | undefined
     const timer = setTimeout(() => {
       if (!draftId) {
         setCheckingSource(true)
@@ -293,24 +297,29 @@ export function ElsewhereTrack({
           .catch(() => {})
           .finally(() => { if (!signal.aborted) setCheckingSource(false) })
       }
-      void fetch(`/api/curation/prefill?${query}`, {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(SOURCE_PREFILL_TIMEOUT_MS)]),
-      })
+      prefillTimer = setTimeout(() => {
+        prefillController.abort()
+        markLicenseUnavailable()
+      }, SOURCE_PREFILL_TIMEOUT_MS)
+      void fetch(`/api/curation/prefill?${query}`, { signal: prefillSignal })
         .then(async (response) => response.ok ? await response.json() : null)
         .then((result) => {
-          if (signal.aborted) return
+          if (prefillSignal.aborted) return
           const source = sourceLicenseSchema.safeParse(result?.prefill?.sourceLicense)
           setLicenseLookup({ url: sourceUrl, source: source.data, signature: result?.signature ?? null })
           if (!draftId && result?.prefill) applyPrefill(sourceUrl, result.prefill)
         })
         .catch(() => {
-          if (!signal.aborted) setLicenseLookup({ url: sourceUrl, signature: null })
+          if (!prefillSignal.aborted) markLicenseUnavailable()
         })
+        .finally(() => clearTimeout(prefillTimer))
     }, SOURCE_CHECK_DEBOUNCE_MS)
 
     return () => {
-      controller.abort()
       clearTimeout(timer)
+      clearTimeout(prefillTimer)
+      controller.abort()
+      prefillController.abort()
     }
   }, [sourceUrl, draftId, lookupEnabled, applyPrefill])
 

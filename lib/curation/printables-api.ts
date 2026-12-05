@@ -18,7 +18,7 @@ export const PRINTABLES_MEDIA_BASE_URL = 'https://media.printables.com'
 export async function queryPrintables<T>(
   query: string,
   variables: Record<string, unknown>,
-  onGraphqlErrors?: () => void,
+  onGraphqlErrors?: (errors: readonly unknown[]) => void,
 ): Promise<T | null> {
   try {
     const res = await fetch(PRINTABLES_GRAPHQL_URL, {
@@ -30,7 +30,7 @@ export async function queryPrintables<T>(
     })
     if (!res.ok) return null
     const json = (await res.json().catch(() => null)) as { data?: T | null; errors?: unknown[] } | null
-    if (json?.errors?.length) onGraphqlErrors?.()
+    if (json?.errors?.length) onGraphqlErrors?.(json.errors)
     return json?.data ?? null
   } catch {
     return null
