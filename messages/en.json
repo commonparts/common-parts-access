@@ -1222,6 +1222,9 @@
     "prompt": "Drag and drop your files here, or <browse>browse</browse>",
     "maxSize": "Max file size: {size} MB"
   },
+  "PhotoUpload": {
+    "optimizationNotice": "Photos may be compressed, resized or converted to another format before publication. The gallery displays the optimized version when available."
+  },
   "Combobox": {
     "placeholder": "Type to search…",
     "empty": "No options found",

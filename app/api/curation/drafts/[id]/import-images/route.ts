@@ -4,7 +4,7 @@ import { getCurationDraft } from '@/lib/supabase/queries/curation'
 import { registerDraftPartFiles, type DraftPartFile } from '@/lib/supabase/queries/part-files'
 import { downloadSourceImage, numberedImageFilename, resolveSourceGallery } from '@/lib/curation/source-images'
 import { inferImageContentType } from '@/lib/storage/image-processing'
-import { optimizeImportedJpeg } from '@/lib/storage/jpeg-optimization.server'
+import { optimizeImportedThumbnail } from '@/lib/storage/thumbnail-optimization.server'
 import { PART_UPLOAD_LIMITS } from '@/lib/storage/file-validation'
 import { resolveStorageUrls } from '@/lib/storage/url'
 import { isValidUuid } from '@/lib/utils/validation'
@@ -78,11 +78,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         continue
       }
       const extensionIndex = numberedFilename.lastIndexOf('.')
-      const extension = numberedFilename.slice(extensionIndex)
+      const { bytes, extension } = await optimizeImportedThumbnail(download.bytes, numberedFilename.slice(extensionIndex))
       // Separate attempts can overlap without sharing Storage objects.
       const baseLimit = MAX_FILENAME_LENGTH - importSuffix.length - extension.length
       const filename = `${numberedFilename.slice(0, Math.min(extensionIndex, baseLimit))}${importSuffix}${extension}`
-      const bytes = await optimizeImportedJpeg(download.bytes, extension)
       const path = `${user.id}/${id}/thumbnails/${filename}`
       const { error: uploadError } = await supabase.storage
         .from(STORAGE_BUCKETS.MODEL_THUMBNAILS)

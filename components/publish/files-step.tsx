@@ -69,10 +69,12 @@ export function FilesStep({
   helpText,
 }: FilesStepProps) {
   const t = useTranslations('FilesStep')
+  const photoUpload = useTranslations('PhotoUpload')
   const { formData } = form
   const nothingSelected = formData.files.length === 0 && formData.thumbnails.length === 0
   const modelFilesId = `${idPrefix}-model-files`
   const photosId = `${idPrefix}-photos`
+  const photoOptimizationId = `${photosId}-optimization`
 
   return (
     <Card>
@@ -134,11 +136,15 @@ export function FilesStep({
             {importingImages && <p className="text-sm text-text-secondary">{t('importing')}</p>}
             <FileUploader
               id={photosId}
+              aria-describedby={photoOptimizationId}
               accept={FILE_TYPES.IMAGE_FILES.join(',')}
               multiple
               disabled={importingImages}
               onFilesSelect={(files) => form.setValue('thumbnails', files)}
             />
+            <p id={photoOptimizationId} className="text-sm text-text-secondary">
+              {photoUpload('optimizationNotice')}
+            </p>
             {formData.thumbnails.length > 0 && (
               <p className="text-sm text-text-secondary">
                 {t('selected', { names: formData.thumbnails.map((f) => f.name).join(', ') })}
