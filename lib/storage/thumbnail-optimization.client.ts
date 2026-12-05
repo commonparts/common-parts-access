@@ -41,7 +41,7 @@ function readJpegPixelCount(header: DataView): number | null {
 }
 
 /**
- * Returns a smaller WebP with its matching extension when it can be encoded.
+ * Returns a smaller WebP, or keeps JPEG encoding if WebP is unavailable.
  * Falls back to the original if dimensions are unknown or exceed the browser
  * budget, decoding or encoding fails, or the result is no smaller.
  */
@@ -50,7 +50,8 @@ export async function optimizeUploadedThumbnail(file: File, extension: string): 
 
   try {
     const header = new DataView(await file.slice(0, THUMBNAIL_HEADER_SCAN_BYTES).arrayBuffer())
-    const pixels = inferImageContentType(extension) === 'image/png'
+    const sourceType = inferImageContentType(extension)
+    const pixels = sourceType === 'image/png'
       ? readStaticPngPixelCount(header)
       : readJpegPixelCount(header)
     if (pixels === null || pixels > CLIENT_MAX_INPUT_PIXELS) return file
@@ -66,12 +67,18 @@ export async function optimizeUploadedThumbnail(file: File, extension: string): 
       context.imageSmoothingQuality = 'high'
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
 
-      const blob = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob(resolve, 'image/webp', THUMBNAIL_QUALITY / 100)
+      const encode = (type: string) => new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, type, THUMBNAIL_QUALITY / 100)
       })
-      if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file
+      let outputType = 'image/webp'
+      let blob = await encode(outputType)
+      if (blob?.type !== outputType && sourceType === 'image/jpeg') {
+        outputType = 'image/jpeg'
+        blob = await encode(outputType)
+      }
+      if (!blob || blob.type !== outputType || blob.size >= file.size) return file
 
-      const filename = file.name.slice(0, -extension.length) + '.webp'
+      const filename = outputType === 'image/webp' ? file.name.slice(0, -extension.length) + '.webp' : file.name
       return new File([blob], filename, { type: blob.type, lastModified: file.lastModified })
     } finally {
       bitmap.close()

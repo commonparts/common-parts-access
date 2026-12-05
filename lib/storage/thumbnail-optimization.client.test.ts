@@ -54,16 +54,22 @@ describe('optimizeUploadedThumbnail', () => {
     expect(decode).not.toHaveBeenCalled()
   })
 
-  it('keeps the source when the browser falls back to PNG encoding', async () => {
+  it('falls back to a smaller JPEG when the browser cannot encode WebP', async () => {
     const original = jpegFile(2800, 1400)
+    const encode = vi.fn((callback: (result: Blob) => void, type: string) => {
+      callback(new Blob(['encoded'], { type: type === 'image/webp' ? 'image/png' : type }))
+    })
     vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 2800, height: 1400, close: vi.fn() }))
     vi.stubGlobal('document', {
       createElement: () => ({
         getContext: () => ({ drawImage: vi.fn() }),
-        toBlob: (callback: (result: Blob) => void) => callback(new Blob(['fallback'], { type: 'image/png' })),
+        toBlob: encode,
       }),
     })
 
-    expect(await optimizeUploadedThumbnail(original, '.jpg')).toBe(original)
+    const result = await optimizeUploadedThumbnail(original, '.jpg')
+    expect(encode.mock.calls.map(([, type]) => type)).toEqual(['image/webp', 'image/jpeg'])
+    expect(result).toMatchObject({ name: original.name, type: 'image/jpeg' })
+    expect(result.size).toBeLessThan(original.size)
   })
 })

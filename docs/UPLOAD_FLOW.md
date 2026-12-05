@@ -42,7 +42,7 @@ Model files and photos go through the three-phase client-upload pipeline (`lib/s
 
 Photos are accepted as JPG, PNG, WebP or GIF, up to 8 MB each and 10 per part. The accepted formats have a single source, `FILE_TYPES.IMAGE_FILES` in `constants/app.ts`, read by both the photo picker and the registration check in `POST /api/parts/[slug]/files`; each object is stored with the content type `inferImageContentType` (`lib/storage/image-processing.ts`) maps from its extension (#217).
 
-Before upload, the browser tries to convert JPEG and static PNG photos over 300 kB to WebP, at quality 85 and at most 1,200 pixels on the longest edge. It checks the image header before decoding and keeps the original if the dimensions are unavailable or exceed 16 megapixels. It applies the photo's orientation and uses WebP only when the result is smaller. Registration records the stored format and size. The same upload path handles new photos on published parts (#565).
+Before upload, the browser tries to convert JPEG and static PNG photos over 300 kB to WebP, at quality 85 and at most 1,200 pixels on the longest edge. It checks the image header before decoding and keeps the original if the dimensions are unavailable or exceed 16 megapixels. It applies the photo's orientation and keeps the new file only when it is smaller. Browsers without WebP encoding try JPEG for JPEG uploads. Registration records the stored format and size. The same upload path handles new photos on published parts (#565).
 
 The upload button stays disabled until the session is ready — the storage path needs the owner id, which arrives from an async auth call, and without the guard there is a window where a click silently does nothing.
 
