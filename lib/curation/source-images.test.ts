@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { THINGIVERSE_USER_AGENT } from './thingiverse-api'
 import {
@@ -158,6 +159,35 @@ describe('downloadSourceImage', () => {
     expect(await downloadSourceImage(IMAGE_URL, {})).toEqual({ ok: false, reason: 'not an image (text/html)' })
     stubFetch(new Response(new Uint8Array([1])))
     expect(await downloadSourceImage(IMAGE_URL, {})).toEqual({ ok: false, reason: 'not an image (no content type)' })
+  })
+
+  it.each(['png', 'gif'] as const)('accepts a Cults3D %s served as binary data', async (format) => {
+    const bytes = await sharp({ create: { width: 1, height: 1, channels: 3, background: 'white' } })
+      .toFormat(format)
+      .toBuffer()
+    stubFetch(new Response(new Uint8Array(bytes), { headers: { 'content-type': 'application/octet-stream' } }))
+
+    const result = await downloadSourceImage(`https://fbi.cults3d.com/uploaders/123/illustration-file/456/image.${format}`, {})
+    expect(result.ok && Buffer.from(result.bytes)).toEqual(bytes)
+  })
+
+  it('requires binary downloads from Cults3D to match the advertised file extension', async () => {
+    const headers = { 'content-type': 'application/octet-stream' }
+    const url = 'https://fbi.cults3d.com/uploaders/123/illustration-file/456/image.png'
+    stubFetch(new Response('<html></html>', { headers }))
+    expect(await downloadSourceImage(url, {})).toMatchObject({ ok: false })
+
+    const gif = await sharp({ create: { width: 1, height: 1, channels: 3, background: 'white' } }).gif().toBuffer()
+    stubFetch(new Response(new Uint8Array(gif), { headers }))
+    expect(await downloadSourceImage(url, {})).toMatchObject({ ok: false })
+  })
+
+  it('rejects binary responses from other image hosts', async () => {
+    stubFetch(new Response(new Uint8Array([1]), { headers: { 'content-type': 'application/octet-stream' } }))
+    expect(await downloadSourceImage(IMAGE_URL, {})).toEqual({
+      ok: false,
+      reason: 'not an image (application/octet-stream)',
+    })
   })
 
   it('refuses an empty or oversized image', async () => {

@@ -36,6 +36,7 @@ const editableFields = [
 /** Edits published text and stages gallery changes until the owner saves. */
 export function EditPublishedPartForm({ part, userId }: EditPublishedPartFormProps) {
   const t = useTranslations('EditPublishedPart')
+  const photoUpload = useTranslations('PhotoUpload')
   const fields = useTranslations('Fields')
   const gallery = useTranslations('RegisteredImages')
   const fileList = useTranslations('PartFileList')
@@ -170,7 +171,7 @@ export function EditPublishedPartForm({ part, userId }: EditPublishedPartFormPro
               <Label htmlFor="part-photos">{t('addPhotos')}</Label>
               <FileUploader
                 id="part-photos"
-                aria-describedby="part-photos-limit"
+                aria-describedby="part-photos-limit part-photos-optimization"
                 accept={FILE_TYPES.IMAGE_FILES.join(',')}
                 maxSize={maxThumbnailSize}
                 disabled={pending}
@@ -178,6 +179,9 @@ export function EditPublishedPartForm({ part, userId }: EditPublishedPartFormPro
                 onFileTooLarge={rejectPhoto}
               />
               <p id="part-photos-limit" className="text-sm text-text-secondary">{photoLimitMessage}</p>
+              <p id="part-photos-optimization" className="text-sm text-text-secondary">
+                {photoUpload('optimizationNotice')}
+              </p>
             </div>
 
             {files.length > 0 && (

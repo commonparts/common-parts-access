@@ -200,6 +200,10 @@ export default function TermsFr() {
           Chaque pièce publiée appartient à son auteur, dans les conditions de la licence ouverte choisie lors de sa
           publication. Common Parts ne revendique aucun droit de propriété sur le contenu publié par les utilisateurs.
         </p>
+        <p>
+          Common Parts peut compresser, redimensionner ou convertir les photos envoyées pour leur hébergement et leur
+          affichage sur la plateforme.
+        </p>
 
         <h3>6.3 Droits des tiers&nbsp;: demandes de retrait</h3>
         <p>

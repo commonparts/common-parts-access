@@ -15,6 +15,8 @@ import { toPartDraftColumns } from '@/lib/schemas/drafts'
 import { isHostableLicenseRow } from '@/lib/utils/licenses'
 import { hasErrorCode } from '@/lib/utils/errors'
 import { isChecklistComplete, missingCriteria } from '@/lib/curation/checklist'
+import { sourceLicenseComparison, verifiedSourceLicense } from '@/lib/curation/source-license-proof'
+import { storedSourceLicenseSchema } from '@/lib/curation/source-license'
 import { CURATED_FILE_HOSTING_TYPE } from '@/lib/curation/hosting'
 import type { SavePublicationResult, PublishPublicationResult } from '@/lib/publish/results'
 
@@ -205,6 +207,9 @@ async function createElsewhere(submission: Extract<Submission, { operation: 'cre
     return { ok: false, error: t('sourceInRegistry'), duplicate }
   }
 
+  const source = submission.sourceLicenseProof
+    ? verifiedSourceLicense(userId, sourceUrl, submission.sourceLicenseProof)
+    : undefined
   try {
     const draft = await createCurationDraft(userId, {
       name,
@@ -213,6 +218,7 @@ async function createElsewhere(submission: Extract<Submission, { operation: 'cre
       licenseId,
       sourcePlatform,
       originalAuthorUrl,
+      ...(source !== undefined && { sourceLicenseComparison: sourceLicenseComparison(sourceUrl, licenseId, source) }),
     })
     return { ok: true, data: { id: draft.id, slug: draft.slug } }
   } catch (insertError) {
@@ -278,6 +284,17 @@ async function updateElsewhere(submission: Extract<Submission, { operation: 'upd
     const license = await getLicenseById(licenseId)
     if (!license) return { ok: false, error: t('invalidLicense') }
     patch.license_id = licenseId
+    if (draft.source_url) {
+      const proof = submission.sourceLicenseProof
+      const verified = proof ? verifiedSourceLicense(userId, draft.source_url, proof) : undefined
+      const stored = storedSourceLicenseSchema.safeParse(draft.source_license_comparison)
+      const previous = stored.success && stored.data.url === draft.source_url && stored.data.selected === draft.license_id
+        ? stored.data : undefined
+      const source = verified !== undefined ? verified : previous?.source
+      if (source !== undefined && (previous?.source !== source || previous.selected !== licenseId)) {
+        patch.source_license_comparison = sourceLicenseComparison(draft.source_url, licenseId, source)
+      }
+    }
   }
 
   if (fileHostingType !== undefined) {

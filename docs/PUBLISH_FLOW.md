@@ -33,7 +33,7 @@ On the part page, a part from the elsewhere track credits its designer first (#3
 - **Route:** `/publish`, under the `(dashboard)` route group, in `PROTECTED_ROUTE_PREFIXES`.
 - **`/upload` and `/curation` are removed, not redirected.** No permanent redirect was introduced — one that is never removed becomes a second route to the same feature and a source of drift. Inbound links we do not control 404; every link we do control was corrected in #303.
 - The **Publish a part** button (hero, navbar, mobile menu, footer, profile menu) targets `/publish`.
-- The landing state shows the contributor's open drafts — merged from `GET /api/upload/drafts` and `GET /api/curation/drafts` client-side (`lib/publish/drafts.ts`), most-recently-touched first, each row badged with its track — plus the orientation question.
+- The landing state shows the contributor's open drafts — merged from `GET /api/upload/drafts` and `GET /api/curation/drafts` client-side (`lib/publish/drafts.ts`), most-recently-touched first, each row badged with its track and its source platform when available — plus the orientation question.
 
 **Orientation question** (`lib/publish/tracks.ts`) — the only conscious branching decision in the flow:
 
@@ -113,7 +113,7 @@ Both gates revalidate the stored draft server-side in `publishPublication`. The 
 - **No bulk import, no auto-publish.** The elsewhere track stays unitary and judged; the review screen stays in the path.
 - **No curator role.** Any authenticated user, both tracks. Quality is enforced by the server gates, not by access control.
 - **No change to `origin_type` semantics.** In particular, no `(original, link_out)` combination.
-- **No extractor of its own.** Pre-fill is the curation tool's: Printables, and Thingiverse when `THINGIVERSE_APP_TOKEN` is set (#431) — see [CURATION_TOOL.md](CURATION_TOOL.md#pre-fill-from-the-source-url).
+- **No extractor of its own.** Pre-fill is the curation tool's: Printables and, when their credentials are configured, Thingiverse and Cults3D — see [CURATION_TOOL.md](CURATION_TOOL.md#pre-fill-from-the-source-url).
 - **No `manufacturer` origin, no contributor-facing brand creation.**
 
 ## Key files

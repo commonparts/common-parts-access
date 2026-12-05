@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { STORAGE_BUCKETS } from '@/constants/app'
 import { inferImageContentType, sanitizeFilename } from '@/lib/storage/image-processing'
-import { optimizeUploadedJpeg } from '@/lib/storage/jpeg-optimization.client'
+import { optimizeUploadedThumbnail } from '@/lib/storage/thumbnail-optimization.client'
 import { resolveModelContentType } from '@/lib/storage/upload'
 import { getFileExtension } from '@/lib/storage/file-validation'
 
@@ -76,8 +76,11 @@ async function uploadFileToStorage(params: {
   partId: string
   kind: 'model' | 'thumbnail'
 }): Promise<ClientUploadedFile> {
-  const extension = getFileExtension(params.file.name)
-  const filename = uniqueFilename(params.file.name)
+  const uploadFile = params.kind === 'thumbnail'
+    ? await optimizeUploadedThumbnail(params.file, getFileExtension(params.file.name))
+    : params.file
+  const extension = getFileExtension(uploadFile.name)
+  const filename = uniqueFilename(uploadFile.name)
   const folder = params.kind === 'thumbnail' ? 'thumbnails' : 'files'
   const path = `${params.userId}/${params.partId}/${folder}/${filename}`
   const bucket = params.kind === 'thumbnail'
@@ -87,10 +90,6 @@ async function uploadFileToStorage(params: {
   const contentType = params.kind === 'thumbnail'
     ? (inferImageContentType(extension) || 'image/jpeg')
     : resolveModelContentType(extension)
-  const uploadFile = params.kind === 'thumbnail'
-    ? await optimizeUploadedJpeg(params.file, extension)
-    : params.file
-
   const { error } = await params.supabase.storage
     .from(bucket)
     .upload(path, uploadFile, { upsert: false, contentType })

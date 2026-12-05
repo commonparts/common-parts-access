@@ -1,5 +1,7 @@
 'use client'
 
+import { SourceLicenseBadge } from '@/components/part/source-license-badge'
+import type { SourceLicenseStatus } from '@/lib/curation/source-license'
 import * as React from "react"
 import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import Image from "next/image"
@@ -93,6 +95,7 @@ interface PartData {
   viewerHasLiked?: boolean
   tags: string[]
   license: PartLicense | null
+  sourceLicenseStatus?: Exclude<SourceLicenseStatus, 'unsupported' | 'unavailable'> | null
   originType: 'original' | 'curated' | 'manufacturer'
   verificationStatus: 'unverified' | 'author_tested' | 'community_validated' | 'certified'
   fileHostingType: 'hosted' | 'link_out'
@@ -387,7 +390,7 @@ export function PartDetails({ slug, className }: PartDetailsProps) {
                 src={allImages[selectedImageIndex]}
                 alt={part.name}
                 fill
-                className="object-cover"
+                className="object-contain"
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 priority
               />
@@ -419,7 +422,7 @@ export function PartDetails({ slug, className }: PartDetailsProps) {
                     alt={t('imageAlt', { name: part.name, index: index + 1 })}
                     width={64}
                     height={64}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain"
                   />
                 </button>
               ))}
@@ -861,6 +864,7 @@ export function PartDetails({ slug, className }: PartDetailsProps) {
                         <Badge variant="outline" size="md">{part.license.shortName}</Badge>
                       </a>
                     </dd>
+                    {part.sourceLicenseStatus && <dd><SourceLicenseBadge status={part.sourceLicenseStatus} /></dd>}
                     {part.license.name !== part.license.shortName && (
                       <dd className="text-caption text-text-secondary">{part.license.name}</dd>
                     )}

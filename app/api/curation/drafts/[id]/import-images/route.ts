@@ -4,7 +4,7 @@ import { getCurationDraft } from '@/lib/supabase/queries/curation'
 import { registerDraftPartFiles, type DraftPartFile } from '@/lib/supabase/queries/part-files'
 import { downloadSourceImage, numberedImageFilename, resolveSourceGallery } from '@/lib/curation/source-images'
 import { inferImageContentType } from '@/lib/storage/image-processing'
-import { optimizeImportedJpeg } from '@/lib/storage/jpeg-optimization.server'
+import { optimizeImportedThumbnail } from '@/lib/storage/thumbnail-optimization.server'
 import { PART_UPLOAD_LIMITS } from '@/lib/storage/file-validation'
 import { resolveStorageUrls } from '@/lib/storage/url'
 import { isValidUuid } from '@/lib/utils/validation'
@@ -21,8 +21,7 @@ const CONFIRMED_ROLLBACK = /^(?:(?:22|23|42)[0-9A-Z]{3}|4000[012]|40P01|P0001)$/
 // numbered filenames (00-…, 01-…) so the canonical filename sort makes the
 // source's first image the thumbnail and preserves the slideshow order.
 // Best-effort per image: an unreachable or invalid image is skipped and
-// logged with its reason, never a failure of the whole import. Printables
-// sources, and Thingiverse sources when THINGIVERSE_APP_TOKEN is set (#431).
+// logged with its reason. The gallery must be enabled in the server configuration.
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const t = await getApiTranslations(request)
   try {
@@ -79,11 +78,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         continue
       }
       const extensionIndex = numberedFilename.lastIndexOf('.')
-      const extension = numberedFilename.slice(extensionIndex)
+      const { bytes, extension } = await optimizeImportedThumbnail(download.bytes, numberedFilename.slice(extensionIndex))
       // Separate attempts can overlap without sharing Storage objects.
       const baseLimit = MAX_FILENAME_LENGTH - importSuffix.length - extension.length
       const filename = `${numberedFilename.slice(0, Math.min(extensionIndex, baseLimit))}${importSuffix}${extension}`
-      const bytes = await optimizeImportedJpeg(download.bytes, extension)
       const path = `${user.id}/${id}/thumbnails/${filename}`
       const { error: uploadError } = await supabase.storage
         .from(STORAGE_BUCKETS.MODEL_THUMBNAILS)

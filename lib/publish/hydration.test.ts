@@ -25,7 +25,7 @@ describe('draft form hydration', () => {
 
   it('resets all values and judgements together when resuming an elsewhere draft', () => {
     const curated: CurationDraft = { ...original, origin_type: 'curated', file_hosting_type: 'link_out',
-      source_url: 'https://printables.com/model/1', source_platform: 'printables', original_author: 'Designer', original_author_url: null,
+      source_license_comparison: null, source_url: 'https://printables.com/model/1', source_platform: 'printables', original_author: 'Designer', original_author_url: null,
       needs_category: false, needs_photo: true, needs_print_settings: false, needs_instructions: true, needs_verification: true,
       needs_legal_review: true, legal_review_justification: 'Review this source', curation_checklist: { eligibility: true, file: true } }
     const control = createFormControl({ defaultValues: EMPTY_PUBLISH_FORM })
