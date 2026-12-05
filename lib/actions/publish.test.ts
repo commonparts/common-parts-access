@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { signSourceLicense } from '@/lib/curation/source-license-proof'
 import { savePublication, publishPublication } from './publish'
+
+vi.mock('@/lib/env', () => ({ serverEnv: () => 'source-license-test-key' }))
 
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(), getUploadDraft: vi.fn(), getCurationDraft: vi.fn(),
@@ -86,6 +89,34 @@ describe('savePublication', () => {
     expect(await savePublication(elsewhereCreate)).toEqual({ ok: true, data: { id, slug: 'hinge' } })
     mocks.findPartBySourceUrl.mockResolvedValue({ id, name: 'Existing', slug: 'existing', status: 'published' })
     expect(await savePublication(elsewhereCreate)).toMatchObject({ ok: false, duplicate: { slug: 'existing' } })
+  })
+
+  it.each([[id, 'match'], ['unsupported', 'mismatch'], [null, 'missing']] as const)(
+    'persists the comparison for a signed source observation %s',
+    async (source, status) => {
+      const signature = signSourceLicense(owner, curated.source_url, source)!
+      expect((await savePublication({ ...elsewhereCreate, sourceLicenseProof: { source, signature } })).ok).toBe(true)
+      expect(mocks.createCurationDraft).toHaveBeenCalledWith(owner, expect.objectContaining({
+        sourceLicenseComparison: { url: curated.source_url, selected: id, source, status },
+      }))
+    },
+  )
+
+  it('ignores signed observations from a different URL', async () => {
+    const signature = signSourceLicense(owner, 'https://printables.com/model/2', id)!
+    expect((await savePublication({ ...elsewhereCreate, sourceLicenseProof: { source: id, signature } })).ok).toBe(true)
+    expect(mocks.createCurationDraft.mock.calls[0][1]).not.toHaveProperty('sourceLicenseComparison')
+  })
+
+  it('recompares a saved observation when the selected license changes', async () => {
+    const selected = '22222222-2222-4222-8222-222222222222'
+    mocks.getCurationDraft.mockResolvedValue({ ...curated, source_license_comparison: {
+      url: curated.source_url, selected: id, source: id, status: 'match',
+    } })
+    expect((await savePublication({ operation: 'updateElsewhere', id, fields: { licenseId: selected } })).ok).toBe(true)
+    expect(mocks.updateCurationDraft).toHaveBeenCalledWith(id, owner, expect.objectContaining({
+      source_license_comparison: { url: curated.source_url, selected, source: id, status: 'mismatch' },
+    }), undefined)
   })
 
   it('handles a source claimed by an invisible concurrent draft', async () => {

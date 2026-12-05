@@ -185,6 +185,9 @@ export default function TermsEn() {
           Each published part belongs to its author, subject to the open licence selected at the time of publication.
           Common Parts claims no ownership over user-published content.
         </p>
+        <p>
+          Common Parts may compress, resize or convert uploaded photos for storage and display on the platform.
+        </p>
 
         <h3>6.3 Third-party rights - takedown requests</h3>
         <p>

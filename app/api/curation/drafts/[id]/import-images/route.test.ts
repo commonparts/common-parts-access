@@ -2,8 +2,8 @@ import { NextRequest } from 'next/server'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { POST } from './route'
 
-const { upload, remove, register } = vi.hoisted(() => ({
-  upload: vi.fn(), remove: vi.fn(), register: vi.fn(),
+const { upload, remove, register, download } = vi.hoisted(() => ({
+  upload: vi.fn(), remove: vi.fn(), register: vi.fn(), download: vi.fn(),
 }))
 
 const draftId = '10000000-0000-4000-8000-000000000001'
@@ -27,7 +27,7 @@ vi.mock('@/lib/api/translations', () => ({ getApiTranslations: () => (key: strin
 vi.mock('@/lib/curation/source-images', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/lib/curation/source-images')>(),
   resolveSourceGallery: () => ({ listImageUrls: () => Promise.resolve([imageUrl]) }),
-  downloadSourceImage: () => Promise.resolve({ ok: true, bytes: new ArrayBuffer(16) }),
+  downloadSourceImage: download,
 }))
 
 function importImages() {
@@ -38,8 +38,30 @@ function importImages() {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  download.mockResolvedValue({ ok: true, bytes: new ArrayBuffer(16) })
   upload.mockResolvedValue({ error: null })
   remove.mockResolvedValue({ error: null })
+})
+
+it('uploads and registers a converted image with the WebP extension and content type', async () => {
+  const { default: sharp } = await import('sharp')
+  const png = await sharp({
+    create: { width: 400, height: 400, channels: 3, background: 'white' },
+  }).png({ compressionLevel: 0 }).toBuffer()
+  download.mockResolvedValue({ ok: true, bytes: Uint8Array.from(png).buffer })
+  register.mockResolvedValue({ saved: true, images: [], error: null })
+
+  expect((await importImages()).status).toBe(200)
+  const [path, bytes, options] = upload.mock.calls[0]
+  expect(path).toMatch(/\.webp$/)
+  expect(options).toMatchObject({ contentType: 'image/webp' })
+  expect(register.mock.calls[0][2]).toEqual([expect.objectContaining({
+    filename: expect.stringMatching(/\.webp$/),
+    original_filename: 'photo.png',
+    file_type: 'webp',
+    file_size: bytes.byteLength,
+    upload_path: path,
+  })])
 })
 
 it.each([

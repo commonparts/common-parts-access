@@ -105,6 +105,11 @@ function capped(value: string, maxLength: number): string | null {
   return trimmed.length <= maxLength ? trimmed : trimmed.slice(0, maxLength).trimEnd()
 }
 
+/** Converts a source's long-form description into bounded plain-text instructions. */
+export function sourceDescriptionToInstructions(description: string | null | undefined): string | null {
+  return capped(description ? htmlToPlainText(description) : '', VALIDATION_LIMITS.PART.INSTRUCTIONS_MAX_LENGTH)
+}
+
 export interface PrintablesTexts {
   description: string | null
   instructions: string | null
@@ -122,10 +127,7 @@ export function derivePrintablesTexts(print: {
 }): PrintablesTexts {
   return {
     description: capped(print.summary ?? '', VALIDATION_LIMITS.PART.DESCRIPTION_MAX_LENGTH),
-    instructions: capped(
-      print.description ? htmlToPlainText(print.description) : '',
-      VALIDATION_LIMITS.PART.INSTRUCTIONS_MAX_LENGTH,
-    ),
+    instructions: sourceDescriptionToInstructions(print.description),
   }
 }
 
@@ -267,12 +269,23 @@ export function deriveThingiverseFields(thing: ThingiverseThing): ThingiverseFie
   return {
     originalAuthor: name,
     originalAuthorUrl,
-    instructions: capped(
-      typeof thing.description_html === 'string' ? htmlToPlainText(thing.description_html) : '',
-      VALIDATION_LIMITS.PART.INSTRUCTIONS_MAX_LENGTH,
-    ),
+    instructions: sourceDescriptionToInstructions(typeof thing.description_html === 'string' ? thing.description_html : null),
     material,
     layerHeight,
     licenseSpdxId: thingiverseLicenseSpdxId(thing.license),
+  }
+}
+
+/** Reads the creation slug from the localized Cults3D model URL, after host validation. */
+export function parseCults3dModelSlug(url: URL): string | null {
+  const [, locale, modelPath, category, slug] = url.pathname.split('/')
+  if (!/^[a-z]{2}$/.test(locale ?? '') || !category || !slug) return null
+  try {
+    const route = decodeURIComponent(modelPath)
+    if (!/^(?:3d-model|modèle-3d|modelo-3d|modell-3d|modello-3d|3d-модель|3d-modeli|3d模型|3dモデル|3d-모델)$/iu.test(route)) return null
+    const decodedSlug = decodeURIComponent(slug)
+    return /^[\p{L}\p{N}\p{M}_-]+$/u.test(decodedSlug) ? decodedSlug : null
+  } catch {
+    return null
   }
 }

@@ -1,4 +1,12 @@
 {
+  "SourceLicense": {
+    "checking": "Checking…",
+    "match": "Matches the license declared by the source.",
+    "mismatch": "The selected license differs from the one declared by the source.",
+    "missing": "The source did not provide a license. Verification is unavailable.",
+    "unavailable": "Could not verify the source license.",
+    "unsupported": "The API provides a license that Common Parts does not support."
+  },
   "Metadata": {
     "title": "Common Parts Access — Open platform for digital spare parts",
     "description": "Common Parts Access is an open platform for publishing and accessing digital spare parts, helping extend the life of everyday objects."
@@ -1135,6 +1143,7 @@
     "saveFailed": "The changes could not be saved. Please try again."
   },
   "PublishPage": {
+    "otherPlatform": "Other",
     "title": "Publish a part",
     "description": "Add a spare part to the Common Parts Index. Your progress is saved at every step, so you can stop and come back.",
     "loadFailed": "Your drafts could not be loaded. Please try again.",
@@ -1212,6 +1221,9 @@
   "FileUploader": {
     "prompt": "Drag and drop your files here, or <browse>browse</browse>",
     "maxSize": "Max file size: {size} MB"
+  },
+  "PhotoUpload": {
+    "optimizationNotice": "Photos may be compressed, resized or converted to another format before publication. The gallery displays the optimized version when available."
   },
   "Combobox": {
     "placeholder": "Type to search…",

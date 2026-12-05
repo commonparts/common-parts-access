@@ -13,23 +13,42 @@ import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { CurationCriterion, CompletenessFlags } from '@/components/publish/curation-judgements'
 import { PUBLISH_STEPS } from '@/lib/publish/steps'
+import { SourceLicenseBadge } from '@/components/part/source-license-badge'
+import type { SourceLicenseStatus } from '@/lib/curation/source-license'
 import type { SourceUrlMatch } from '@/lib/supabase/queries/curation'
+
+const LICENSE_COMPARISON_ANIMATION_MS = 300
 
 interface ElsewhereOriginStepProps {
   form: PartUploadFormState
   draftId: string | null
   duplicate: SourceUrlMatch | null
   checkingSource: boolean
+  licenseStatus?: SourceLicenseStatus | 'checking' | null
   prefilledFields: ReadonlySet<string>
   children?: React.ReactNode
 }
 
 /** The elsewhere track's existing Origin fields and declarations. */
-export function ElsewhereOriginStep({ form, draftId, duplicate, checkingSource, prefilledFields, children }: ElsewhereOriginStepProps): React.JSX.Element {
+export function ElsewhereOriginStep({ form, draftId, duplicate, checkingSource, licenseStatus, prefilledFields, children }: ElsewhereOriginStepProps): React.JSX.Element {
   const t = useTranslations('ElsewhereTrack')
   const flow = useTranslations('PublishFlow')
   const steps = useTranslations('PublishSteps')
   const { formData } = form
+  const [comparingLicense, setComparingLicense] = React.useState(false)
+  const comparisonTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  React.useEffect(() => () => clearTimeout(comparisonTimer.current), [])
+  const licenseField = form.register('licenseId')
+
+  const onLicenseChange = (event: React.ChangeEvent<HTMLSelectElement>): void => {
+    void licenseField.onChange(event)
+    if (!licenseStatus) return
+    clearTimeout(comparisonTimer.current)
+    setComparingLicense(true)
+    comparisonTimer.current = setTimeout(() => setComparingLicense(false), LICENSE_COMPARISON_ANIMATION_MS)
+  }
+  const displayedLicenseStatus = comparingLicense && licenseStatus ? 'checking' : licenseStatus
+
   return (
     <>
       <Card>
@@ -182,7 +201,8 @@ export function ElsewhereOriginStep({ form, draftId, duplicate, checkingSource, 
             </div>
             <NativeSelect
               id="elsewhere-license"
-              {...form.register('licenseId')}
+              {...licenseField}
+              onChange={onLicenseChange}
               value={formData.licenseId}
               required
             >
@@ -196,6 +216,9 @@ export function ElsewhereOriginStep({ form, draftId, duplicate, checkingSource, 
               ))}
             </NativeSelect>
             <p className="text-sm text-text-secondary">{t('licenseHint')}</p>
+            <div role="status">
+              {displayedLicenseStatus && <SourceLicenseBadge status={displayedLicenseStatus} />}
+            </div>
           </div>
 
           <div className="rounded-md border border-border-subtle bg-bg-subtle p-sm">

@@ -5,12 +5,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { publishFormSchema, EMPTY_PUBLISH_FORM, draftSubmission, type PublishFormContext, type PublishFormValues } from '@/lib/publish/form'
 import { savePublication } from '@/lib/actions/publish'
 import type { DraftIdentity, SavePublicationResult } from '@/lib/publish/results'
+import type { SourceLicense } from '@/lib/curation/source-license'
 import { firstFormError } from '@/lib/utils/validation-messages'
+
+type SourceLicenseProof = { source: SourceLicense; signature: string }
 
 interface PublishForm extends UseFormReturn<PublishFormValues> {
   formData: PublishFormValues
   setFormError: (message: string | null) => void
-  submit: (onCreated: (draft: DraftIdentity) => void) => Promise<SavePublicationResult>
+  submit: (onCreated: (draft: DraftIdentity) => void, sourceLicenseProof?: SourceLicenseProof) => Promise<SavePublicationResult>
   error: string | null
   saving: boolean
 }
@@ -34,14 +37,18 @@ export function usePublishForm(context: PublishFormContext): PublishForm {
   }, [setError, clearErrors])
 
   /** React Hook Form owns validation, pending state and errors for every save. */
-  const submit = async (onCreated: (draft: DraftIdentity) => void): Promise<SavePublicationResult> => {
+  const submit = async (onCreated: (draft: DraftIdentity) => void, sourceLicenseProof?: SourceLicenseProof): Promise<SavePublicationResult> => {
     clearErrors()
     let result: SavePublicationResult = { ok: true, data: null }
     await methods.handleSubmit(async (values) => {
       const payload = draftSubmission(values, context)
       if (!payload) return
       try {
-        result = await savePublication(payload)
+        result = await savePublication(
+          sourceLicenseProof && (payload.operation === 'createElsewhere' || payload.operation === 'updateElsewhere')
+            ? { ...payload, sourceLicenseProof }
+            : payload,
+        )
         if (result.ok && result.data) {
           onCreated(result.data)
           // A new elsewhere draft also persists the category and judgements
