@@ -1213,6 +1213,9 @@
     "prompt": "Glissez-déposez vos fichiers ici, ou <browse>parcourez</browse>",
     "maxSize": "Taille maximale : {size} Mo"
   },
+  "PhotoUpload": {
+    "optimizationNotice": "Vos photos peuvent être compressées, redimensionnées ou converties dans un autre format avant publication. La galerie affiche la version optimisée lorsqu’elle est disponible."
+  },
   "Combobox": {
     "placeholder": "Tapez pour rechercher…",
     "empty": "Aucune option trouvée",
