@@ -44,7 +44,7 @@ export function StepNav({
 
   return (
     <div className={cn('flex justify-between gap-2xs sm:gap-sm', className)}>
-      <Button variant="outline" className="shrink-0 max-sm:size-xl max-sm:p-0" onClick={onBack} disabled={saving}>
+      <Button variant="outline" className="shrink-0 max-sm:w-xl max-sm:px-0 max-sm:[&_svg]:size-sm" onClick={onBack} disabled={saving}>
         <BackIcon aria-hidden="true" className="sm:hidden" />
         <span className="sr-only sm:not-sr-only">{backLabel ?? t('back')}</span>
       </Button>
@@ -52,7 +52,7 @@ export function StepNav({
         {onSaveAndExit && (
           <Button
             variant="ghost"
-            className="shrink-0 max-sm:size-xl max-sm:p-0"
+            className="shrink-0 max-sm:w-xl max-sm:px-0 max-sm:[&_svg]:size-sm"
             onClick={onSaveAndExit}
             disabled={saving}
           >
