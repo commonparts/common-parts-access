@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { ArrowLeft, LogOut, Save } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -39,19 +40,33 @@ export function StepNav({
   className,
 }: StepNavProps) {
   const t = useTranslations('StepNav')
+  const BackIcon = backLabel ? LogOut : ArrowLeft
+
   return (
-    <div className={cn('flex justify-between', className)}>
-      <Button variant="outline" onClick={onBack} disabled={saving}>
-        {backLabel ?? t('back')}
+    <div className={cn('flex justify-between gap-2xs sm:gap-sm', className)}>
+      <Button variant="outline" className="shrink-0 max-sm:size-xl max-sm:p-0" onClick={onBack} disabled={saving}>
+        <BackIcon aria-hidden="true" className="sm:hidden" />
+        <span className="sr-only sm:not-sr-only">{backLabel ?? t('back')}</span>
       </Button>
-      <div className="flex gap-sm">
+      <div className="flex gap-2xs sm:gap-sm">
         {onSaveAndExit && (
-          <Button variant="ghost" onClick={onSaveAndExit} disabled={saving}>
-            {saveAndExitLabel ?? t('saveAndExit')}
+          <Button
+            variant="ghost"
+            className="shrink-0 max-sm:size-xl max-sm:p-0"
+            onClick={onSaveAndExit}
+            disabled={saving}
+          >
+            <Save aria-hidden="true" className="sm:hidden" />
+            <span className="sr-only sm:not-sr-only">{saveAndExitLabel ?? t('saveAndExit')}</span>
           </Button>
         )}
-        <Button onClick={onContinue} disabled={saving || continueDisabled}>
-          {saving ? t('saving') : (continueLabel ?? t('continue'))}
+        <Button className="max-sm:px-2xs" onClick={onContinue} disabled={saving || continueDisabled}>
+          {saving ? t('saving') : (
+            <>
+              <span className="sm:hidden">{t('continue')}</span>
+              <span className="hidden sm:inline">{continueLabel ?? t('continue')}</span>
+            </>
+          )}
         </Button>
       </div>
     </div>
