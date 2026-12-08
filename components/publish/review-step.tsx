@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { ArrowLeft, Save } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { Alert } from '@/components/ui/alert'
@@ -120,13 +121,25 @@ export function ReviewStep({
         })}
       </p>
 
-      <div className="flex justify-between">
-        <Button variant="outline" onClick={onBack} disabled={saving || publishing}>
-          {t('back')}
+      <div className="flex justify-between gap-2xs sm:gap-sm">
+        <Button
+          variant="outline"
+          className="shrink-0 max-sm:w-xl max-sm:px-0 max-sm:[&_svg]:size-sm"
+          onClick={onBack}
+          disabled={saving || publishing}
+        >
+          <ArrowLeft aria-hidden="true" className="sm:hidden" />
+          <span className="sr-only sm:not-sr-only">{t('back')}</span>
         </Button>
-        <div className="flex gap-sm">
-          <Button variant="ghost" onClick={onSaveAsDraft} disabled={saving || publishing}>
-            {t('saveAsDraft')}
+        <div className="flex gap-2xs sm:gap-sm">
+          <Button
+            variant="ghost"
+            className="shrink-0 max-sm:w-xl max-sm:px-0 max-sm:[&_svg]:size-sm"
+            onClick={onSaveAsDraft}
+            disabled={saving || publishing}
+          >
+            <Save aria-hidden="true" className="sm:hidden" />
+            <span className="sr-only sm:not-sr-only">{t('saveAsDraft')}</span>
           </Button>
           <Button onClick={onPublish} disabled={publishing || saving || blockers.length > 0}>
             {publishing ? t('publishing') : t('publish')}
