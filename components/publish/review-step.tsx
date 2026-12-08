@@ -124,7 +124,7 @@ export function ReviewStep({
       <div className="flex justify-between gap-2xs sm:gap-sm">
         <Button
           variant="outline"
-          className="shrink-0 max-sm:size-xl max-sm:p-0"
+          className="shrink-0 max-sm:w-xl max-sm:px-0 max-sm:[&_svg]:size-sm"
           onClick={onBack}
           disabled={saving || publishing}
         >
@@ -134,7 +134,7 @@ export function ReviewStep({
         <div className="flex gap-2xs sm:gap-sm">
           <Button
             variant="ghost"
-            className="shrink-0 max-sm:size-xl max-sm:p-0"
+            className="shrink-0 max-sm:w-xl max-sm:px-0 max-sm:[&_svg]:size-sm"
             onClick={onSaveAsDraft}
             disabled={saving || publishing}
           >
