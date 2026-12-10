@@ -179,7 +179,7 @@ describe('license selection with asynchronous options', () => {
         select().dispatchEvent(new Event('change', { bubbles: true }))
       })
       const continueButton = [...container.querySelectorAll('button')]
-        .find((button) => button.textContent?.includes(en.PublishFlow.createAndContinue))!
+        .find((button) => button.textContent === en.PublishFlow.createAndContinue)!
 
       await act(async () => { await vi.advanceTimersByTimeAsync(500) })
       expect(prefillSignal?.aborted).toBe(false)
