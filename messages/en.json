@@ -313,7 +313,12 @@
     "originalAuthor": "Original author",
     "source": "Source",
     "license": "License",
-    "verification": "Verification",
+    "sourceLicense": {
+      "match": "Matches the source",
+      "mismatch": "Differs from the source",
+      "missing": "Source license not provided"
+    },
+    "verification": "Printing and fit",
     "verificationStatus": {
       "unverified": "⊘ Unverified",
       "authorTested": "✓ Author-tested",

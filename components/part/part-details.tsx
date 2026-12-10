@@ -854,7 +854,7 @@ export function PartDetails({ slug, className }: PartDetailsProps) {
                 <dt className={ATTRIBUTION_LABEL_CLASS}>{t('license')}</dt>
                 {part.license ? (
                   <>
-                    <dd>
+                    <dd className="flex flex-wrap items-center gap-x-2xs gap-y-3xs">
                       <a
                         href={part.license.url}
                         target="_blank"
@@ -863,8 +863,13 @@ export function PartDetails({ slug, className }: PartDetailsProps) {
                       >
                         <Badge variant="outline" size="md">{part.license.shortName}</Badge>
                       </a>
+                      {part.sourceLicenseStatus && (
+                        <SourceLicenseBadge
+                          status={part.sourceLicenseStatus}
+                          compactLabel={t(`sourceLicense.${part.sourceLicenseStatus}`)}
+                        />
+                      )}
                     </dd>
-                    {part.sourceLicenseStatus && <dd><SourceLicenseBadge status={part.sourceLicenseStatus} /></dd>}
                     {part.license.name !== part.license.shortName && (
                       <dd className="text-caption text-text-secondary">{part.license.name}</dd>
                     )}
