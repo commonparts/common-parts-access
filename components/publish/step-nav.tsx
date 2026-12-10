@@ -60,13 +60,8 @@ export function StepNav({
             <span className="sr-only sm:not-sr-only">{saveAndExitLabel ?? t('saveAndExit')}</span>
           </Button>
         )}
-        <Button className="max-sm:px-2xs" onClick={onContinue} disabled={saving || continueDisabled}>
-          {saving ? t('saving') : (
-            <>
-              <span className="sm:hidden">{t('continue')}</span>
-              <span className="hidden sm:inline">{continueLabel ?? t('continue')}</span>
-            </>
-          )}
+        <Button className="max-sm:px-2xs max-sm:whitespace-normal" onClick={onContinue} disabled={saving || continueDisabled}>
+          {saving ? t('saving') : (continueLabel ?? t('continue'))}
         </Button>
       </div>
     </div>
