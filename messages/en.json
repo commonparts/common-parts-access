@@ -731,7 +731,7 @@
   "OrientationQuestion": {
     "title": "Where does this part come from?",
     "recommended": "Recommended",
-    "fixed": "This answer is fixed once the draft is created. To change it afterwards, delete the draft and start again: you can change your mind freely until then."
+    "fixed": "To change this choice after creating a draft, delete it and start again."
   },
   "StepNav": {
     "back": "Back",
@@ -743,32 +743,32 @@
     "title": "Before publishing",
     "allConfirmed": "All checks confirmed",
     "remaining": "{count} of {total} still to confirm",
-    "allConfirmedDetail": "Every check is confirmed. Publishing runs the same checks again on the server."
+    "allConfirmedDetail": "Checks run again on publication."
   },
   "CurationCriteria": {
     "eligibility": {
       "label": "Eligible part",
-      "description": "Functional spare part for a real product: within registry scope, not decorative or generic."
+      "description": "A functional spare part for a real product, not a decorative or generic item."
     },
     "product_target": {
       "label": "Product target identified",
-      "description": "The part targets an identifiable product; the product record is linked in this session."
+      "description": "Identify and link the product this part fits."
     },
     "license": {
       "label": "License verified",
-      "description": "SPDX license identified, among the licenses Common Parts lists. The part is referenced at its source, so NC and ND terms are accepted; a license that forbids sharing the model is not."
+      "description": "Common Parts lists the SPDX license, and it allows sharing the model. NC and ND are allowed."
     },
     "file": {
       "label": "Valid file",
-      "description": "STL, 3MF or STEP file present (uploaded here, or checked at the source for a referenced part) that opens correctly in a viewer or slicer."
+      "description": "An STL, 3MF or STEP file opens in a viewer or slicer. Check the upload or the source."
     },
     "attribution": {
       "label": "Attribution complete",
-      "description": "Original author, source URL and the license at the source captured on the record."
+      "description": "The record includes the original author, source URL and source license."
     },
     "duplicate": {
       "label": "No duplicate",
-      "description": "The source and the part are not already in the registry (source URL checked)."
+      "description": "Check the source URL and confirm that the part is new to the index."
     }
   },
   "CurationFlags": {
@@ -811,20 +811,20 @@
     "title": "Review: the page as it will appear",
     "blocked": "Publication blocked:",
     "stillNeeded": "Still needed before publishing",
-    "dataLicense": "The data you enter here (compatible products, print settings, structured fields) is published under <licenseLink>{license}</licenseLink>. Files, and content taken from the source, keep their author’s license. See <terms>section 4.2 of the Terms of use</terms>.",
+    "dataLicense": "Your data (compatible products, print settings and structured fields) is published under <licenseLink>{license}</licenseLink>. Files and source content keep their author’s license. See <terms>Terms of use § 4.2</terms>.",
     "back": "Back",
     "saveAsDraft": "Save as draft",
     "publishing": "Publishing…",
     "publish": "Publish"
   },
   "RegisteredImages": {
-    "summary": "{count, plural, one {# image is on the draft} other {# images are on the draft, in slideshow order: the first is the thumbnail}}.",
+    "summary": "{count, plural, one {# image in the draft} other {# images in slideshow order. The first is the thumbnail}}.",
     "thumbnail": "Thumbnail",
     "image": "Image {position}"
   },
   "RejectionRecorder": {
     "title": "Not a fit?",
-    "intro": "If this part cannot meet one of the checks, record why. Anything left unconfirmed is traced automatically, so the decision stays reviewable.",
+    "intro": "Give a reason for rejecting this part. Unconfirmed checks are recorded automatically.",
     "placeholder": "Why is this part turned down?",
     "reasonLabel": "Reason for turning down this part",
     "recording": "Recording…",
@@ -833,7 +833,7 @@
   "LegalReviewEscalation": {
     "title": "Something looks wrong?",
     "flag": "Flag for legal review",
-    "flagDetail": "The declared license is ambiguous, or the context is suspicious. The part stays saved but cannot be published until it is cleared.",
+    "flagDetail": "Flag an unclear license or origin. The draft stays saved and publication is blocked until approval.",
     "justification": "Justification (required)",
     "justificationPlaceholder": "What is unclear about this part's license or origin?"
   },
@@ -846,13 +846,13 @@
   },
   "CompatibilityStep": {
     "title": "What does it fit?",
-    "intro": "A spare part is found by the device it repairs: visitors browse brand, then product, then parts. At least one product is required to publish. Add products from as many brands as the part fits: the part is listed under each of them.",
+    "intro": "Link at least one compatible product to publish. You can add products from several brands.",
     "brand": "Brand",
     "loadingBrands": "Loading brands…",
     "searchBrands": "Search brands",
     "noMatchingBrands": "No matching brands",
     "noBrands": "No brands found",
-    "brandHint": "Narrows the product list below. Switch it to add products from another brand: the ones already linked are kept. Brands are maintained by Common Parts; if yours is missing, send feedback.",
+    "brandHint": "Switch brands to add more products. Existing links are kept. Send feedback if a brand is missing.",
     "products": "Compatible products *",
     "loadingProducts": "Loading products…",
     "brandFirst": "Select a brand first",
@@ -869,7 +869,7 @@
     "modelFileCount": "{count, plural, one {# part file} other {# part files}}",
     "imageCount": "{count, plural, one {# image} other {# images}}",
     "referencedLabel": "Model files",
-    "referenced": "The model files stay where they are published and are never uploaded here. Check at <source>the source</source> that they open correctly.",
+    "referenced": "Get the model files from <source>the source</source> and check that they open.",
     "modelFiles": "Model files (STL / 3MF / STEP)",
     "selected": "Selected: {names}",
     "photos": "Photos of the printed part",
@@ -878,14 +878,14 @@
     "upload": "Upload selected files",
     "preparing": "Preparing the upload session…",
     "afterImport": "Upload is available once the image import ends.",
-    "help": "Files are stored as soon as you upload them: you can leave and come back."
+    "help": "Files are saved on upload."
   },
   "DetailsStep": {
     "details": "Part details",
     "description": "Short description",
     "descriptionPlaceholder": "What the part is and what it fixes",
     "instructions": "Instructions",
-    "instructionsPlaceholder": "How to print it, and how to fit it to the product",
+    "instructionsPlaceholder": "How to print and install the part",
     "tags": "Tags",
     "tagPlaceholder": "Enter a tag and press Enter",
     "addTag": "Add",
@@ -925,9 +925,9 @@
   "Attestation": {
     "title": "Originality declaration",
     "clauses": {
-      "authorship": "I designed this part myself. It is not a copy, a re-upload, or a derivative of someone else’s part.",
-      "rights": "I hold the rights to publish it, and I grant Common Parts Access the right to host and distribute the files under the license I selected.",
-      "hosting": "The files are published here, not linked from another platform. A part already published elsewhere, including on your own site or repository, is published through the elsewhere track instead, with you credited as the original author."
+      "authorship": "I designed this part myself without copying, re-uploading, or adapting anyone else’s part.",
+      "rights": "I hold the rights to publish this part and authorize Common Parts Access to host and distribute the files under the selected license.",
+      "hosting": "I am publishing the files here. If they’re already online (even on your own site), use the “published elsewhere” track to be credited as the author."
     },
     "summary": "I created this part and hold the right to publish it here under the selected license.",
     "recordedOn": "The declaration was recorded on {date}, when this draft was created.",
@@ -958,7 +958,7 @@
   },
   "OriginalTrack": {
     "selectLicense": "Select the license you publish under",
-    "licenseHint": "Common Parts hosts and redistributes your files, so the license must allow commercial use and modification. Licenses with NC or ND restrictions cannot be offered on this track."
+    "licenseHint": "Choose a license that allows commercial use and modification (no NC or ND)."
   },
   "ElsewhereTrack": {
     "rejectFailed": "The decision could not be recorded. Please try again.",
@@ -983,11 +983,11 @@
     "licenseAndFiles": "License and files",
     "license": "License at the source *",
     "selectLicense": "Select the license declared at the source",
-    "licenseHint": "The part keeps the license its designer chose. It is referenced at its source, so NC and ND licenses are allowed.",
+    "licenseHint": "Use the author’s license. NC and ND are allowed for referenced parts.",
     "linkOut": "Common Parts will link to the source; the files stay where they are published.",
     "scope": "Scope",
     "eligibilityHint": "A functional spare part for a real product: not a decoration, not a tool.",
-    "filesHelp": "Open the files in a slicer before confirming the file check: whether they open is a human judgement.",
+    "filesHelp": "Open the files in a slicer before confirming the file check.",
     "printConfirmation": "Print confirmation"
   },
   "AuthForms": {
@@ -1150,7 +1150,7 @@
   "PublishPage": {
     "otherPlatform": "Other",
     "title": "Publish a part",
-    "description": "Add a spare part to the Common Parts Index. Your progress is saved at every step, so you can stop and come back.",
+    "description": "Your draft is saved at each step.",
     "loadFailed": "Your drafts could not be loaded. Please try again.",
     "deleteFailed": "The draft could not be deleted. Please try again.",
     "inProgress": "In progress",
