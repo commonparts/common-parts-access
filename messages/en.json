@@ -760,7 +760,7 @@
     },
     "file": {
       "label": "Valid file",
-      "description": "Check that an STL, 3MF or STEP file opens in a 3D viewer or print preparation software."
+      "description": "Check that an STL, 3MF or STEP file opens in a 3D viewer or a slicer (software that prepares the model for printing)."
     },
     "attribution": {
       "label": "Attribution complete",
