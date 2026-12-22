@@ -42,8 +42,6 @@ interface FilesStepProps {
   importingImages?: boolean
   /** Inline judgements owned by this step. */
   judgements?: React.ReactNode
-  /** One line under the upload button, explaining what happens on upload. */
-  helpText?: string
 }
 
 /**
@@ -66,7 +64,6 @@ export function FilesStep({
   onUpload,
   importingImages = false,
   judgements,
-  helpText,
 }: FilesStepProps) {
   const t = useTranslations('FilesStep')
   const photoUpload = useTranslations('PhotoUpload')
@@ -155,16 +152,17 @@ export function FilesStep({
 
         <RegisteredImages urls={imageUrls} />
 
-        <div className="flex items-center gap-sm">
+        <div className="flex flex-col items-start gap-2xs sm:flex-row sm:items-center sm:gap-sm">
           <Button
             id={`${idPrefix}-upload`}
+            className="max-w-full whitespace-normal"
             onClick={onUpload}
             disabled={uploading || !uploadReady || importingImages || nothingSelected}
           >
             {uploading ? t('uploading') : t('upload')}
           </Button>
           <p className="text-sm text-text-secondary">
-            {!uploadReady ? t('preparing') : importingImages ? t('afterImport') : (helpText ?? t('help'))}
+            {!uploadReady ? t('preparing') : importingImages ? t('afterImport') : t('help')}
           </p>
         </div>
 

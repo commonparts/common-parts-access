@@ -731,7 +731,7 @@
   "OrientationQuestion": {
     "title": "D’où vient cette pièce ?",
     "recommended": "Recommandé",
-    "fixed": "Cette réponse est définitive une fois le brouillon créé. Pour la changer ensuite, supprimez le brouillon et recommencez : d’ici là, vous pouvez changer d’avis librement."
+    "fixed": "Pour changer ce choix après avoir créé un brouillon, supprimez-le et recommencez."
   },
   "StepNav": {
     "back": "Retour",
@@ -743,32 +743,32 @@
     "title": "Avant de publier",
     "allConfirmed": "Tous les contrôles sont confirmés",
     "remaining": "{count} sur {total} restant à confirmer",
-    "allConfirmedDetail": "Tous les contrôles sont confirmés. La publication les exécute de nouveau sur le serveur."
+    "allConfirmedDetail": "Les contrôles seront répétés à la publication."
   },
   "CurationCriteria": {
     "eligibility": {
       "label": "Pièce éligible",
-      "description": "Pièce détachée fonctionnelle pour un produit réel : dans le périmètre du registre, ni décorative ni générique."
+      "description": "Une pièce détachée fonctionnelle pour un produit réel, ni décorative ni générique."
     },
     "product_target": {
       "label": "Produit cible identifié",
-      "description": "La pièce vise un produit identifiable ; la fiche produit est liée pendant cette session."
+      "description": "Identifiez et liez le produit compatible."
     },
     "license": {
       "label": "Licence vérifiée",
-      "description": "Licence SPDX identifiée, parmi les licences que Common Parts répertorie. La pièce est référencée à sa source, donc les conditions NC et ND sont acceptées ; une licence qui interdit de partager le modèle ne l’est pas."
+      "description": "Common Parts répertorie cette licence SPDX et elle autorise le partage du modèle. Les restrictions NC et ND sont acceptées."
     },
     "file": {
       "label": "Fichier valide",
-      "description": "Fichier STL, 3MF ou STEP présent (envoyé ici, ou vérifié à la source pour une pièce référencée) qui s’ouvre correctement dans une visionneuse ou un trancheur."
+      "description": "Vérifiez qu’un fichier STL, 3MF ou STEP s’ouvre dans une visionneuse 3D ou un trancheur."
     },
     "attribution": {
       "label": "Attribution complète",
-      "description": "Auteur d’origine, URL source et licence à la source renseignés sur la fiche."
+      "description": "La fiche indique l’auteur, l’URL source et la licence à la source."
     },
     "duplicate": {
       "label": "Aucun doublon",
-      "description": "La source et la pièce ne figurent pas déjà dans le registre (URL source vérifiée)."
+      "description": "Vérifiez l’URL source et l’absence de la pièce dans le registre."
     }
   },
   "CurationFlags": {
@@ -811,20 +811,20 @@
     "title": "Vérification : la page telle qu’elle apparaîtra",
     "blocked": "Publication bloquée :",
     "stillNeeded": "Encore nécessaire avant de publier",
-    "dataLicense": "Les données que vous saisissez ici (produits compatibles, paramètres d’impression, champs structurés) sont publiées sous <licenseLink>{license}</licenseLink>. Les fichiers, et le contenu repris de la source, gardent la licence de leur auteur. Voir la <terms>section 4.2 des conditions d’utilisation</terms>.",
+    "dataLicense": "Les données que vous ajoutez à l’index (produits compatibles, paramètres d’impression et champs structurés) sont publiées sous <licenseLink>{license}</licenseLink>. Les fichiers et le contenu repris de la source gardent la licence de leur auteur. Voir les <terms>conditions d’utilisation § 4.2</terms>.",
     "back": "Retour",
     "saveAsDraft": "Enregistrer comme brouillon",
     "publishing": "Publication…",
     "publish": "Publier"
   },
   "RegisteredImages": {
-    "summary": "{count, plural, one {# image figure sur le brouillon} other {# images figurent sur le brouillon, dans l’ordre du diaporama : la première est la vignette}}.",
+    "summary": "{count, plural, one {# image dans le brouillon} other {# images dans l’ordre du diaporama. La première sert de vignette}}.",
     "thumbnail": "Vignette",
     "image": "Image {position}"
   },
   "RejectionRecorder": {
     "title": "Pièce inadaptée ?",
-    "intro": "Si cette pièce ne peut pas remplir l’un des contrôles, indiquez pourquoi. Tout ce qui n’est pas confirmé est tracé automatiquement, pour que la décision reste vérifiable.",
+    "intro": "Indiquez le motif du refus. Les contrôles non confirmés sont enregistrés automatiquement.",
     "placeholder": "Pourquoi cette pièce est-elle refusée ?",
     "reasonLabel": "Motif du refus de cette pièce",
     "recording": "Enregistrement…",
@@ -833,7 +833,7 @@
   "LegalReviewEscalation": {
     "title": "Quelque chose semble anormal ?",
     "flag": "Signaler pour examen juridique",
-    "flagDetail": "La licence déclarée est ambiguë, ou le contexte est suspect. La pièce reste enregistrée mais ne peut pas être publiée avant d’être validée.",
+    "flagDetail": "Signalez une licence ou une origine douteuse. Le brouillon est conservé et la publication reste bloquée jusqu’à validation.",
     "justification": "Justification (obligatoire)",
     "justificationPlaceholder": "Qu’est-ce qui n’est pas clair dans la licence ou l’origine de cette pièce ?"
   },
@@ -846,13 +846,13 @@
   },
   "CompatibilityStep": {
     "title": "Sur quoi s’adapte-t-elle ?",
-    "intro": "Une pièce détachée se trouve par l’appareil qu’elle répare : les visiteurs parcourent la marque, puis le produit, puis les pièces. Au moins un produit est nécessaire pour publier. Ajoutez des produits d’autant de marques que la pièce en équipe : elle est listée sous chacune d’elles.",
+    "intro": "Liez au moins un produit compatible pour publier. Vous pouvez ajouter des produits de plusieurs marques.",
     "brand": "Marque",
     "loadingBrands": "Chargement des marques…",
     "searchBrands": "Rechercher une marque",
     "noMatchingBrands": "Aucune marque correspondante",
     "noBrands": "Aucune marque trouvée",
-    "brandHint": "Restreint la liste des produits ci-dessous. Changez-la pour ajouter des produits d’une autre marque : ceux déjà liés sont conservés. Les marques sont gérées par Common Parts ; si la vôtre manque, envoyez un avis.",
+    "brandHint": "Vous pouvez changer de marque. Les produits déjà liés sont conservés. Une marque manque ? Envoyez un avis.",
     "products": "Produits compatibles *",
     "loadingProducts": "Chargement des produits…",
     "brandFirst": "Choisissez d’abord une marque",
@@ -869,7 +869,7 @@
     "modelFileCount": "{count, plural, one {# fichier de pièce} other {# fichiers de pièce}}",
     "imageCount": "{count, plural, one {# image} other {# images}}",
     "referencedLabel": "Fichiers de modèle",
-    "referenced": "Les fichiers de modèle restent là où ils sont publiés et ne sont jamais envoyés ici. Vérifiez à <source>la source</source> qu’ils s’ouvrent correctement.",
+    "referenced": "Les fichiers du modèle restent à <source>la source</source>.",
     "modelFiles": "Fichiers de modèle (STL / 3MF / STEP)",
     "selected": "Sélection : {names}",
     "photos": "Photos de la pièce imprimée",
@@ -878,14 +878,14 @@
     "upload": "Envoyer les fichiers sélectionnés",
     "preparing": "Préparation de l’envoi…",
     "afterImport": "L’envoi sera disponible à la fin de l’import des images.",
-    "help": "Les fichiers sont enregistrés dès leur envoi : vous pouvez partir et revenir."
+    "help": "Les fichiers sont enregistrés dès l’envoi."
   },
   "DetailsStep": {
     "details": "Détails de la pièce",
     "description": "Description courte",
     "descriptionPlaceholder": "Ce qu’est la pièce et ce qu’elle répare",
     "instructions": "Instructions",
-    "instructionsPlaceholder": "Comment l’imprimer, et comment la monter sur le produit",
+    "instructionsPlaceholder": "Comment imprimer et monter la pièce",
     "tags": "Étiquettes",
     "tagPlaceholder": "Saisissez une étiquette et appuyez sur Entrée",
     "addTag": "Ajouter",
@@ -925,9 +925,9 @@
   "Attestation": {
     "title": "Déclaration d’originalité",
     "clauses": {
-      "authorship": "J’ai conçu cette pièce moi-même. Ce n’est ni une copie, ni une republication, ni une dérivée de la pièce de quelqu’un d’autre.",
-      "rights": "Je détiens les droits pour la publier, et j’accorde à Common Parts Access le droit d’héberger et de distribuer les fichiers sous la licence que j’ai choisie.",
-      "hosting": "Les fichiers sont publiés ici, et non liés depuis une autre plateforme. Une pièce déjà publiée ailleurs, y compris sur votre propre site ou dépôt, se publie par le parcours « publiée ailleurs », où vous êtes crédité comme auteur d’origine."
+      "authorship": "J’ai conçu cette pièce moi-même, sans copier, republier ni adapter celle d’une autre personne.",
+      "rights": "Je détiens les droits de publication et j’autorise Common Parts Access à héberger et distribuer les fichiers sous la licence choisie.",
+      "hosting": "Je publie les fichiers ici. Si la pièce a déjà été publiée ailleurs, même sur votre propre site, choisissez « publiée ailleurs » pour être crédité comme auteur."
     },
     "summary": "J’ai créé cette pièce et je détiens le droit de la publier ici sous la licence choisie.",
     "recordedOn": "La déclaration a été enregistrée le {date}, à la création de ce brouillon.",
@@ -958,7 +958,7 @@
   },
   "OriginalTrack": {
     "selectLicense": "Choisissez la licence sous laquelle vous publiez",
-    "licenseHint": "Common Parts héberge et redistribue vos fichiers, la licence doit donc autoriser l’usage commercial et la modification. Les licences avec restriction NC ou ND ne peuvent pas être proposées dans ce parcours."
+    "licenseHint": "Choisissez une licence qui autorise l’usage commercial et la modification (sans NC ni ND)."
   },
   "ElsewhereTrack": {
     "rejectFailed": "La décision n’a pas pu être enregistrée. Veuillez réessayer.",
@@ -983,11 +983,10 @@
     "licenseAndFiles": "Licence et fichiers",
     "license": "Licence à la source *",
     "selectLicense": "Choisissez la licence déclarée à la source",
-    "licenseHint": "La pièce garde la licence choisie par son concepteur. Elle est référencée à sa source, donc les licences NC et ND sont acceptées.",
+    "licenseHint": "Indiquez la licence de l’auteur. Les licences NC et ND sont acceptées pour les pièces référencées.",
     "linkOut": "Common Parts renverra vers la source ; les fichiers restent là où ils sont publiés.",
     "scope": "Périmètre",
     "eligibilityHint": "Une pièce détachée fonctionnelle pour un produit réel : ni une décoration, ni un outil.",
-    "filesHelp": "Ouvrez les fichiers dans un trancheur avant de confirmer le contrôle du fichier : savoir s’ils s’ouvrent relève d’un jugement humain.",
     "printConfirmation": "Confirmation d’impression"
   },
   "AuthForms": {
@@ -1150,7 +1149,7 @@
   "PublishPage": {
     "otherPlatform": "Autre",
     "title": "Publier une pièce",
-    "description": "Ajoutez une pièce détachée au Common Parts Index. Votre progression est enregistrée à chaque étape : vous pouvez vous arrêter et revenir.",
+    "description": "Votre brouillon est enregistré à chaque étape.",
     "loadFailed": "Vos brouillons n’ont pas pu être chargés. Veuillez réessayer.",
     "deleteFailed": "Le brouillon n’a pas pu être supprimé. Veuillez réessayer.",
     "inProgress": "En cours",
@@ -1228,7 +1227,7 @@
     "maxSize": "Taille maximale : {size} Mo"
   },
   "PhotoUpload": {
-    "optimizationNotice": "Vos photos peuvent être compressées, redimensionnées ou converties dans un autre format avant publication. La galerie affiche la version optimisée lorsqu’elle est disponible."
+    "optimizationNotice": "Vos photos peuvent être compressées, redimensionnées ou converties dans un autre format avant publication."
   },
   "Combobox": {
     "placeholder": "Tapez pour rechercher…",
