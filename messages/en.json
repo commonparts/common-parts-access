@@ -760,7 +760,7 @@
     },
     "file": {
       "label": "Valid file",
-      "description": "An STL, 3MF or STEP file opens in a viewer or slicer. Check the upload or the source."
+      "description": "Check that an STL, 3MF or STEP file opens in a 3D viewer or print preparation software."
     },
     "attribution": {
       "label": "Attribution complete",
@@ -811,7 +811,7 @@
     "title": "Review: the page as it will appear",
     "blocked": "Publication blocked:",
     "stillNeeded": "Still needed before publishing",
-    "dataLicense": "Your data (compatible products, print settings and structured fields) is published under <licenseLink>{license}</licenseLink>. Files and source content keep their author’s license. See <terms>Terms of use § 4.2</terms>.",
+    "dataLicense": "The data you add to the index (compatible products, print settings and structured fields) is published under <licenseLink>{license}</licenseLink>. Files and source content keep their author’s license. See <terms>Terms of use § 4.2</terms>.",
     "back": "Back",
     "saveAsDraft": "Save as draft",
     "publishing": "Publishing…",
@@ -869,7 +869,7 @@
     "modelFileCount": "{count, plural, one {# part file} other {# part files}}",
     "imageCount": "{count, plural, one {# image} other {# images}}",
     "referencedLabel": "Model files",
-    "referenced": "Get the model files from <source>the source</source> and check that they open.",
+    "referenced": "The model files stay at <source>the source</source>.",
     "modelFiles": "Model files (STL / 3MF / STEP)",
     "selected": "Selected: {names}",
     "photos": "Photos of the printed part",
@@ -927,7 +927,7 @@
     "clauses": {
       "authorship": "I designed this part myself without copying, re-uploading, or adapting anyone else’s part.",
       "rights": "I hold the rights to publish this part and authorize Common Parts Access to host and distribute the files under the selected license.",
-      "hosting": "I am publishing the files here. If they’re already online (even on your own site), use the “published elsewhere” track to be credited as the author."
+      "hosting": "I am publishing the files here. If the part has already been published elsewhere, even on your own site, use the “published elsewhere” track to be credited as the author."
     },
     "summary": "I created this part and hold the right to publish it here under the selected license.",
     "recordedOn": "The declaration was recorded on {date}, when this draft was created.",
@@ -987,7 +987,6 @@
     "linkOut": "Common Parts will link to the source; the files stay where they are published.",
     "scope": "Scope",
     "eligibilityHint": "A functional spare part for a real product: not a decoration, not a tool.",
-    "filesHelp": "Open the files in a slicer before confirming the file check.",
     "printConfirmation": "Print confirmation"
   },
   "AuthForms": {
@@ -1228,7 +1227,7 @@
     "maxSize": "Max file size: {size} MB"
   },
   "PhotoUpload": {
-    "optimizationNotice": "Photos may be compressed, resized or converted to another format before publication. The gallery displays the optimized version when available."
+    "optimizationNotice": "Photos may be compressed, resized or converted to another format before publication."
   },
   "Combobox": {
     "placeholder": "Type to search…",

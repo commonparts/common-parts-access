@@ -760,7 +760,7 @@
     },
     "file": {
       "label": "Fichier valide",
-      "description": "Un fichier STL, 3MF ou STEP s’ouvre dans une visionneuse ou un trancheur. Vérifiez le fichier envoyé ou à la source."
+      "description": "Vérifiez qu’un fichier STL, 3MF ou STEP s’ouvre dans un logiciel de visualisation 3D ou de préparation à l’impression."
     },
     "attribution": {
       "label": "Attribution complète",
@@ -811,7 +811,7 @@
     "title": "Vérification : la page telle qu’elle apparaîtra",
     "blocked": "Publication bloquée :",
     "stillNeeded": "Encore nécessaire avant de publier",
-    "dataLicense": "Vos données (produits compatibles, paramètres d’impression et champs structurés) sont publiées sous <licenseLink>{license}</licenseLink>. Les fichiers et le contenu repris de la source gardent la licence de leur auteur. Voir les <terms>conditions d’utilisation § 4.2</terms>.",
+    "dataLicense": "Les données que vous ajoutez à l’index (produits compatibles, paramètres d’impression et champs structurés) sont publiées sous <licenseLink>{license}</licenseLink>. Les fichiers et le contenu repris de la source gardent la licence de leur auteur. Voir les <terms>conditions d’utilisation § 4.2</terms>.",
     "back": "Retour",
     "saveAsDraft": "Enregistrer comme brouillon",
     "publishing": "Publication…",
@@ -869,7 +869,7 @@
     "modelFileCount": "{count, plural, one {# fichier de pièce} other {# fichiers de pièce}}",
     "imageCount": "{count, plural, one {# image} other {# images}}",
     "referencedLabel": "Fichiers de modèle",
-    "referenced": "Les fichiers restent à <source>la source</source>. Vérifiez qu’ils s’ouvrent.",
+    "referenced": "Les fichiers du modèle restent à <source>la source</source>.",
     "modelFiles": "Fichiers de modèle (STL / 3MF / STEP)",
     "selected": "Sélection : {names}",
     "photos": "Photos de la pièce imprimée",
@@ -927,7 +927,7 @@
     "clauses": {
       "authorship": "J’ai conçu cette pièce moi-même, sans copier, republier ni adapter celle d’une autre personne.",
       "rights": "Je détiens les droits de publication et j’autorise Common Parts Access à héberger et distribuer les fichiers sous la licence choisie.",
-      "hosting": "Je publie les fichiers ici. S’ils sont déjà en ligne, même sur votre propre site, choisissez « publiée ailleurs » pour être crédité comme auteur."
+      "hosting": "Je publie les fichiers ici. Si la pièce a déjà été publiée ailleurs, même sur votre propre site, choisissez « publiée ailleurs » pour être crédité comme auteur."
     },
     "summary": "J’ai créé cette pièce et je détiens le droit de la publier ici sous la licence choisie.",
     "recordedOn": "La déclaration a été enregistrée le {date}, à la création de ce brouillon.",
@@ -987,7 +987,6 @@
     "linkOut": "Common Parts renverra vers la source ; les fichiers restent là où ils sont publiés.",
     "scope": "Périmètre",
     "eligibilityHint": "Une pièce détachée fonctionnelle pour un produit réel : ni une décoration, ni un outil.",
-    "filesHelp": "Ouvrez les fichiers dans un trancheur avant de confirmer leur validité.",
     "printConfirmation": "Confirmation d’impression"
   },
   "AuthForms": {
@@ -1228,7 +1227,7 @@
     "maxSize": "Taille maximale : {size} Mo"
   },
   "PhotoUpload": {
-    "optimizationNotice": "Vos photos peuvent être compressées, redimensionnées ou converties dans un autre format avant publication. La galerie affiche la version optimisée lorsqu’elle est disponible."
+    "optimizationNotice": "Vos photos peuvent être compressées, redimensionnées ou converties dans un autre format avant publication."
   },
   "Combobox": {
     "placeholder": "Tapez pour rechercher…",

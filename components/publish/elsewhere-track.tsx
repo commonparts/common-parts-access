@@ -518,7 +518,6 @@ export function ElsewhereTrack({
             uploadReady={Boolean(draftId && draftSlug && userId)}
             onUpload={handleUploadFiles}
             importingImages={importingImages}
-            helpText={t('filesHelp')}
             judgements={
               <>
                 <CurationCriterion form={form} criterion="file" />
