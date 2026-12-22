@@ -760,7 +760,7 @@
     },
     "file": {
       "label": "Fichier valide",
-      "description": "Vérifiez qu’un fichier STL, 3MF ou STEP s’ouvre dans une visionneuse 3D ou un trancheur (logiciel qui prépare le modèle pour l’impression)."
+      "description": "Vérifiez qu’un fichier STL, 3MF ou STEP s’ouvre dans une visionneuse 3D ou un trancheur."
     },
     "attribution": {
       "label": "Attribution complète",
