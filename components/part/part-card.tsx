@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { Card } from "@/components/ui/card"
 import { splitPrintTime } from "@/lib/utils/formatters"
 import { PartThumbnail } from "./part-thumbnail"
-import { SourceLink } from "./source-link"
+import { SourcePlatformLink } from "./source-platform-link"
 import type { PartCardBrand, PartCardData, PartCardProductFit } from "@/types/parts"
 
 interface PartCardProps {
@@ -45,8 +45,7 @@ const PRINT_LINE_CLASS = "truncate text-caption text-text-secondary"
 const PROVENANCE_LINE_CLASS =
   "mt-auto flex min-w-0 items-center gap-3xs text-caption text-text-secondary"
 
-// The icon and the platform name, kept together whether they form a link or
-// plain text. Carries no size token, so it is safe to pass through cn().
+// The icon and platform name when the part has no valid source URL.
 const SOURCE_PLATFORM_CLASS = "flex min-w-0 items-center gap-3xs font-medium text-text-primary"
 
 // Truncation sits on each name, not on the row: the row is a flex container,
@@ -131,31 +130,19 @@ function ProductFitLine({
 
 /**
  * Where the part comes from and under which licence: "{platform} · {licence}".
- * The platform name links to the part's page on that platform when the part
- * has a valid source URL, in a new tab; otherwise it is plain text. A part
- * without a source platform shows its licence alone, without the outbound
- * icon. Platform logos are deliberately not shown: a logo is a third-party
- * trademark, displayed only with the platform's consent. A click on the
- * platform link is recorded anonymously, as from the part page (issue #375).
+ * A valid source URL appears as a compact outbound button. The plain label and
+ * the licence remain visible when the part has no valid source URL.
  */
-function ProvenanceLine({
-  slug,
-  platformName,
-  sourceUrl,
-  license,
-}: {
-  slug: string
-  platformName: string | null
-  sourceUrl: string | null
-  license: string | null
-}) {
+function ProvenanceLine({ part }: Pick<PartCardProps, "part">) {
   const t = useTranslations("PartCard")
-  const platform = platformName && (
+  const { slug, sourcePlatformName, sourcePlatformSlug, sourceUrl, license } = part
+  const platform = sourcePlatformName && (
     <>
       <ExternalLink aria-hidden="true" className="size-xs shrink-0" />
-      <span className="truncate">
+      {/* Keep the screen-reader text inside the label's clipping boundary. */}
+      <span className="relative truncate">
         <span className="sr-only">{t("source")}</span>
-        {platformName}
+        {sourcePlatformName}
         {sourceUrl && <span className="sr-only">{t("newTab")}</span>}
       </span>
     </>
@@ -165,14 +152,9 @@ function ProvenanceLine({
     <p className={PROVENANCE_LINE_CLASS}>
       {platform &&
         (sourceUrl ? (
-          <SourceLink
-            href={sourceUrl}
-            slug={slug}
-            context="card"
-            className={cn(SOURCE_PLATFORM_CLASS, "hover:underline", FOCUS_RING)}
-          >
+          <SourcePlatformLink href={sourceUrl} slug={slug} platformSlug={sourcePlatformSlug}>
             {platform}
-          </SourceLink>
+          </SourcePlatformLink>
         ) : (
           <span className={SOURCE_PLATFORM_CLASS}>{platform}</span>
         ))}
@@ -256,14 +238,7 @@ export function PartCard({ part, className, badge }: PartCardProps) {
 
         {printLine && <p className={PRINT_LINE_CLASS}>{printLine}</p>}
 
-        {hasProvenance && (
-          <ProvenanceLine
-            slug={part.slug}
-            platformName={part.sourcePlatformName}
-            sourceUrl={part.sourceUrl}
-            license={part.license}
-          />
-        )}
+        {hasProvenance && <ProvenanceLine part={part} />}
       </div>
     </Card>
   )

@@ -33,6 +33,11 @@
   --color-institutional-viridian: #234f3e;
   --color-institutional-malachite: #2d6a4f;
 
+  --color-platform-printables: #fa6831;
+  --color-platform-thingiverse: #2b52fe;
+  --color-platform-cults3d: #822ef5;
+  --color-platform-github: #24292f;
+
   --color-status-success: #eef2ec;
   --color-status-successText: #1b3d30;
   --color-status-error: #fef2f2;

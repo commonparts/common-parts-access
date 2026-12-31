@@ -7,7 +7,7 @@ import { slugify } from '@/lib/utils/slug';
 import { VALIDATION_LIMITS } from '@/lib/utils/constants';
 import { distinctBrands } from '@/lib/utils/catalog';
 import { localizeCategory } from '@/lib/utils/locale';
-import { isValidHttpUrl } from '@/lib/utils/validation';
+import { isValidHttpUrl, normalizedHostname } from '@/lib/utils/validation';
 import { countPages, fetchPageOrFirst, pageRange } from '@/lib/utils/pagination';
 import type { PartStatus } from '@/types/database';
 import type {
@@ -52,9 +52,9 @@ export const CARD_PRODUCT_ORDER = 'products(name)';
 //
 // This select and mapPartRowToCard build every part card (issue #380). The
 // print and provenance lines read the material, the print time, the source
-// URL, the licence (`parts.license_id`) and the source platform name. The two lookups are
-// to-one embeds, adding no row to the fan-out. Callers order and truncate `fits` with CARD_PRODUCT_ORDER and
-// CARD_PRODUCT_PREVIEW_COUNT.
+// URL, the licence (`parts.license_id`) and the platform name, slug and base URL.
+// The two lookups are to-one embeds, adding no row to the fan-out. Callers
+// order and truncate `fits` with CARD_PRODUCT_ORDER and CARD_PRODUCT_PREVIEW_COUNT.
 export const PART_CARD_SELECT = `
   id,
   name,
@@ -67,7 +67,9 @@ export const PART_CARD_SELECT = `
     short_name
   ),
   source_platforms(
-    name
+    name,
+    slug,
+    base_url
   ),
   fits:part_products(
     products(
@@ -149,6 +151,11 @@ function deriveCardBrands(row: PartCardRow): PartCardData['brands'] {
  * the same part shows the same card body in every context.
  */
 export function mapPartRowToCard(row: PartCardRow): PartCardData {
+  const platform = firstEmbedded(row.source_platforms);
+  // Only HTTP(S) destinations can become links, and only matching hosts get brand colours.
+  const sourceUrl = row.source_url && isValidHttpUrl(row.source_url) ? row.source_url : null;
+  const sourceHost = sourceUrl ? normalizedHostname(sourceUrl) : null;
+  const platformHost = platform?.base_url ? normalizedHostname(platform.base_url) : null;
   const products = (row.fits ?? [])
     .map((link) => firstEmbedded(link.products))
     .filter((product): product is NonNullable<typeof product> => product !== null)
@@ -166,10 +173,9 @@ export function mapPartRowToCard(row: PartCardRow): PartCardData {
     productCount: row.fits_count?.[0]?.count ?? products.length,
     material: row.material ?? null,
     estimatedPrintTime: row.estimated_print_time ?? null,
-    sourcePlatformName: firstEmbedded(row.source_platforms)?.name ?? null,
-    // Validated here, once, so the card can render it as a link: a stored
-    // value with another scheme (javascript:, data:) never reaches an href.
-    sourceUrl: row.source_url && isValidHttpUrl(row.source_url) ? row.source_url : null,
+    sourcePlatformName: platform?.name ?? null,
+    sourcePlatformSlug: platform && platformHost && sourceHost === platformHost ? platform.slug : null,
+    sourceUrl,
     license: firstEmbedded(row.licenses)?.short_name ?? null,
   };
 }
