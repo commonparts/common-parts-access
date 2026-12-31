@@ -12,11 +12,11 @@ import { ProductPartsGrid } from "@/components/product/product-parts-grid"
 import { DemandBadge, RequestedPartsList } from "@/components/product/requested-parts-demand"
 import { ProductReferences } from "@/components/product/product-references"
 import { RequestPartForm } from "@/components/part-requests/request-part-form"
-import { fetchProductPageBySlug, fetchProductPageParts } from "@/lib/supabase/queries/product-page"
+import { fetchProductPageBySlug, fetchProductPageParts, type ProductPageData } from "@/lib/supabase/queries/product-page"
 import { fetchPartRequestCounts } from "@/lib/supabase/queries/part-requests"
 import { APP_NAME } from "@/lib/utils/constants"
 import { parseAcceptLanguage } from "@/lib/utils/locale"
-import { pickRegionalName, type ProductReference } from "@/lib/utils/product-references"
+import { pickRegionalName } from "@/lib/utils/product-references"
 import { parsePageParam } from "@/lib/utils/validation"
 import {
   buildBreadcrumbJsonLd,
@@ -29,11 +29,13 @@ import {
   toBreadcrumbLinks,
 } from "@/lib/utils/seo"
 
-// The name a visitor knows the product by: the commercial name of their region
-// (read from Accept-Language) when one is recorded, else products.name.
-async function resolveDisplayName(name: string, references: ProductReference[]): Promise<string> {
+async function resolveProductNames({ product, references }: ProductPageData): Promise<{
+  displayName: string
+  fullName: string
+}> {
   const locale = parseAcceptLanguage((await headers()).get("accept-language"))
-  return pickRegionalName(references, locale) ?? name
+  const displayName = pickRegionalName(references, locale) ?? product.name
+  return { displayName, fullName: productFullName(product.brand?.name ?? null, displayName) }
 }
 
 export async function generateMetadata({
@@ -50,9 +52,7 @@ export async function generateMetadata({
   if (!data) return { title: t("productNotFoundTitle") }
 
   const { product } = data
-  const displayName = await resolveDisplayName(product.name, data.references)
-  // The brand folded into the product name for query matching: "Bosch MUM5".
-  const fullName = productFullName(product.brand?.name ?? null, displayName)
+  const { fullName } = await resolveProductNames(data)
   const title = t("productTitle", { product: fullName })
   // No count: the page covers parts and open requests alike, and an empty
   // product invites a request rather than showing "0 parts" in a snippet.
@@ -69,7 +69,7 @@ export async function generateMetadata({
       description,
       siteName: APP_NAME,
       type: "website",
-      images: product.image_url ? [{ url: product.image_url, alt: displayName }] : undefined,
+      images: product.image_url ? [{ url: product.image_url, alt: fullName }] : undefined,
     }),
   }
 }
@@ -86,8 +86,8 @@ export default async function ProductPage({
   if (!data) notFound()
 
   const { product, references } = data
-  const [displayName, t, locale] = await Promise.all([
-    resolveDisplayName(product.name, references),
+  const [{ displayName, fullName }, t, locale] = await Promise.all([
+    resolveProductNames(data),
     getTranslations("ProductPage"),
     getLocale(),
   ])
@@ -131,7 +131,7 @@ export default async function ProductPage({
           <div className="relative aspect-square overflow-hidden rounded-lg border border-border-subtle bg-bg-subtle">
             {product.image_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={product.image_url} alt={displayName} className="h-full w-full object-cover" />
+              <img src={product.image_url} alt={fullName} className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-text-disabled">
                 <svg aria-hidden="true" className="size-2xl" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -148,8 +148,8 @@ export default async function ProductPage({
                   {product.category.name}
                 </p>
               )}
-              <h1 className="font-heading text-heading-lg font-semibold text-text-primary">
-                {displayName}
+              <h1 className="font-heading text-heading-lg font-semibold wrap-anywhere text-text-primary">
+                {fullName}
               </h1>
               {productionYears && (
                 <div className="flex flex-wrap items-center gap-md text-body text-text-secondary">
