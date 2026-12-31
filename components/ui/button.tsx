@@ -20,6 +20,7 @@ const buttonVariants = cva(
       },
       size: {
         default: "px-sm py-2xs",
+        xs: "min-h-md px-xs py-3xs gap-3xs text-caption [&_svg]:size-xs",
         sm: "px-sm py-2xs text-sm",
         lg: "px-lg py-sm text-base",
         icon: "size-xl",

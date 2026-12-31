@@ -11,7 +11,7 @@ type PartCardProductRef = Pick<Product, 'name' | 'slug'>;
 type PartCardBrandRef = Pick<Brand, 'name' | 'slug'>;
 
 type PartCardLicenseRef = Pick<License, 'short_name'>;
-type PartCardPlatformRef = Pick<SourcePlatform, 'name'>;
+type PartCardPlatformRef = Pick<SourcePlatform, 'name' | 'slug'>;
 
 export type PartCardRow = Pick<
 	Part,
@@ -78,6 +78,7 @@ export interface PartCardData {
 	estimatedPrintTime: number | null; // minutes
 	/** Provenance line: the source platform name, then the licence short name. */
 	sourcePlatformName: string | null;
+	sourcePlatformSlug: string | null;
 	/**
 	 * The part's page on its source platform, which the platform name links to.
 	 * Null unless `parts.source_url` is a valid http(s) URL.
