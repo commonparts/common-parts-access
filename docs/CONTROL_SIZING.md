@@ -12,7 +12,7 @@ Use this reference when adding or updating interactive controls so they stay vis
 ## Buttons
 - Default size only (no `size="sm"`/`"lg"`) for navbar, hero, search bar, and forms to keep heights consistent.
 - Icon-only buttons: use the existing `icon` size variant if needed; otherwise keep default.
-- Compact source links on part cards use `size="xs"` with `text-caption leading-none` (13px text and line height), `px-xs py-3xs`, `gap-3xs`, `size-xs` icons and a minimum height of `min-h-md` (24px) (#597).
+- The `xs` button size sets `text-caption leading-none` (13px text and line height), `px-xs py-3xs`, `gap-3xs`, `size-xs` icons and a minimum height of `min-h-md` (24px). Source links on part cards use `size="xs"` with `px-2xs` to leave more room for the licence (#597).
 
 ## Inputs & Textareas
 - Inputs use the default recipe above (`px-md py-sm`).
